@@ -1,0 +1,26 @@
+{
+  "prices": [79900, 80000, 80100, 80200, 80300, 80400, 80500, 80600, 80700, 80800],
+  "deliveries": ["ordered", "reversed", "duplicate"],
+  "cases": [
+    { "id": "clean", "build": "none", "order": "pass", "tries": 1 },
+    { "id": "wrong_total", "build": "drop_coupon", "order": "pass", "tries": 1 },
+    { "id": "lost_reply", "build": "none", "order": "lose_reply", "tries": 1 },
+    { "id": "refused", "build": "reject", "order": "pass", "tries": 1 },
+    { "id": "fake_success", "build": "reject", "order": "fake_success", "tries": 1 },
+    { "id": "late_commit", "build": "none", "order": "commit_late", "tries": 1 },
+    { "id": "lost_reply_retry", "build": "none", "order": "lose_reply", "tries": 2 },
+    { "id": "absent_submit", "build": "none", "order": "pass", "tries": 1, "drop": "submit" },
+    { "id": "lost_request", "build": "none", "order": "lose_request", "tries": 1 },
+    { "id": "wrong_total_retry", "build": "drop_coupon", "order": "lose_reply", "tries": 2 }
+  ],
+  "controls": [
+    { "id": "tab_a", "build": "none", "order": "pass", "tries": 1, "price": 79900 },
+    { "id": "tab_b", "build": "none", "order": "lose_reply", "tries": 1, "price": 80800 },
+    { "id": "conflicting_copy", "build": "none", "order": "pass", "tries": 1, "price": 79900, "delivery": "conflict" }
+  ],
+  "soak": {
+    "planted_percent": 1,
+    "planted": { "wrong_total": 40, "lost_reply": 30, "fake_success": 30 },
+    "healthy": { "lost_reply_retry": 5, "refused": 2, "clean": 93 }
+  }
+}

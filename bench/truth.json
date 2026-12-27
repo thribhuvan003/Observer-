@@ -1,0 +1,26 @@
+{
+  "about": {
+    "verdict": "The right answer once everything has arrived.",
+    "tries": "For each click: the status the server sent, then the status the page received. null means none.",
+    "screens": "The message shown after each click.",
+    "saved_extra": "Saved total minus shown total, in paise. null means no order.",
+    "direct_check_verdict": "Also right for the direct check, which watched the page itself and does not need the lost record."
+  },
+  "cases": {
+    "clean": { "verdict": "match", "tries": [[201, 201]], "screens": ["Order placed"], "saved_extra": 0, "phase": "closed" },
+    "wrong_total": { "verdict": "amount_mismatch", "tries": [[201, 201]], "screens": ["Order placed"], "saved_extra": 20000, "phase": "closed" },
+    "lost_reply": { "verdict": "saved_despite_failure", "tries": [[201, null]], "screens": ["Order failed"], "saved_extra": 0, "phase": "closed" },
+    "refused": { "verdict": "match", "tries": [[409, 409]], "screens": ["Order failed"], "saved_extra": null, "phase": "closed" },
+    "fake_success": { "verdict": "success_without_order", "tries": [[409, 201]], "screens": ["Order placed"], "saved_extra": null, "phase": "closed" },
+    "late_commit": { "verdict": "saved_despite_failure", "tries": [[201, null]], "screens": ["Order failed"], "saved_extra": 0, "phase": "closed" },
+    "lost_reply_retry": { "verdict": "match", "tries": [[201, null], [200, 200]], "screens": ["Order failed", "Order placed"], "saved_extra": 0, "phase": "closed" },
+    "absent_submit": { "verdict": "unknown", "direct_check_verdict": "match", "tries": [[201, 201]], "screens": ["Order placed"], "saved_extra": 0, "phase": "closed", "lost_record": "submit" },
+    "lost_request": { "verdict": "unknown", "tries": [[null, null]], "screens": ["Order failed"], "saved_extra": null, "phase": "open" },
+    "wrong_total_retry": { "verdict": "amount_mismatch", "tries": [[201, null], [200, 200]], "screens": ["Order failed", "Order placed"], "saved_extra": 20000, "phase": "closed" }
+  },
+  "controls": {
+    "tab_a": { "verdict": "match", "tries": [[201, 201]], "screens": ["Order placed"], "saved_extra": 0, "phase": "closed" },
+    "tab_b": { "verdict": "saved_despite_failure", "tries": [[201, null]], "screens": ["Order failed"], "saved_extra": 0, "phase": "closed" },
+    "conflicting_copy": { "verdict": "match", "tries": [[201, 201]], "screens": ["Order placed"], "saved_extra": 0, "phase": "closed" }
+  }
+}

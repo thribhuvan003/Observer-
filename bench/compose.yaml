@@ -1,0 +1,11 @@
+# Checking health every second in fifteen containers takes almost two cores.
+# Here the checks run only until each container is up.
+x-once: &once { interval: 1h, start_period: 120s, start_interval: 1s }
+
+services:
+  db:
+    healthcheck: *once
+  api:
+    healthcheck: *once
+  web:
+    healthcheck: *once
