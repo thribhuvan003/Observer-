@@ -8,7 +8,7 @@ const CORRECT = 'http://correct.localhost:3000'
 const REFUSING = 'http://refusing.localhost:3000'
 
 const style = `
-  .card { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 24px;
+  .card { zoom: 1.5; position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 24px;
     background: #f7f8fa; color: #172033; font: 22px Arial, sans-serif; padding-bottom: 60px; }
   h1 { margin: 0; font-size: 52px; letter-spacing: -.02em; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; text-align: center; }
@@ -19,9 +19,9 @@ const style = `
 test('film', async ({ browser }) => {
   test.setTimeout(180_000)
   const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 })
-  // Draw everything larger so text stays readable in a small player.
+  // Draw everything larger so text stays readable in a small player. 1.5 keeps edges on whole pixels.
   await context.addInitScript(() => addEventListener('DOMContentLoaded', () => {
-    document.head.insertAdjacentHTML('beforeend', '<style>html{zoom:1.6}</style>')
+    document.head.insertAdjacentHTML('beforeend', '<style>body{zoom:1.5}</style>')
   }))
   const page = await context.newPage()
   const captions: { at: number; text: string }[] = []
@@ -32,7 +32,7 @@ test('film', async ({ browser }) => {
     await caption?.dispose()
     captions.push({ at: Date.now() - started, text })
     caption = await page.screencast.showOverlay(
-      `<div style="position:fixed;left:0;right:0;bottom:28px;display:flex;justify-content:center">
+      `<div style="zoom:1.5;position:fixed;left:0;right:0;bottom:28px;display:flex;justify-content:center">
         <span style="background:#172033;color:#fff;font:600 26px Arial,sans-serif;padding:12px 22px;border-radius:8px">${text}</span>
       </div>`)
   }
@@ -40,7 +40,8 @@ test('film', async ({ browser }) => {
   /** A picture of the shop, without the caption on top. */
   const shot = async () => {
     await page.screencast.hideOverlays()
-    const picture = await page.locator('section').screenshot()
+    // A clip, because a picture of one element would flash in the film.
+    const picture = await page.screenshot({ clip: (await page.locator('section').boundingBox())! })
     await page.screencast.showOverlays()
     return picture
   }
@@ -121,8 +122,6 @@ test('film', async ({ browser }) => {
   await wait(1.6)
   const refusedScreen = await shot()
   await settled(REFUSING, refused, 'match')
-  writeFileSync('/out/lost.png', lostScreen)
-  writeFileSync('/out/refused.png', refusedScreen)
   expect(lostScreen.equals(refusedScreen), 'the two failure screens are identical').toBe(true)
 
   const picture = (image: Buffer) => `<img src="data:image/png;base64,${image.toString('base64')}">`

@@ -5,6 +5,7 @@ import { Pause, Play } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { Moment } from '@/components/Timeline'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 
 type Player = InstanceType<typeof import('@rrweb/replay')['Replayer']>
 type Event = { type: number; timestamp: number; data: { tag?: string; payload?: { seq: number }; width?: number; height?: number } }
@@ -122,7 +123,13 @@ export function Replay({ checkoutId, jump }: { checkoutId: string; jump: Jump | 
     <figure className="overflow-hidden rounded-lg border bg-white" aria-label="Replay">
       <div className="relative">
         <div ref={frame} className="relative overflow-hidden bg-muted" style={{ aspectRatio: ratio }} inert />
-        <p role="status" className="absolute inset-0 grid place-items-center text-muted-foreground empty:hidden">
+        <p
+          role="status"
+          className={cn(
+            'absolute inset-0 grid place-items-center text-muted-foreground empty:hidden',
+            state !== 'ready' && 'bg-muted',
+          )}
+        >
           {skipped
             ? <span className="rounded bg-white px-3 py-2">This moment was not recorded.</span>
             : { idle: 'See what happened', loading: 'Loading…', missing: 'No replay', ready: null }[state]}

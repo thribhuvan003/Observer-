@@ -4,6 +4,8 @@ The screen said ₹799. The order saved ₹999. Every request passed.
 
 Observer compares what a checkout showed with what the database saved.
 
+[![An order that showed ₹799 and saved ₹999](web/public/demo/poster.webp)](web/public/demo/checkout.webm)
+
 ## Try it
 
 You need Docker with Compose v2.
@@ -33,7 +35,20 @@ If evidence is missing, the answer is **Unknown**. It never guesses.
 
 ## Results
 
-The full run is still going. Numbers go here when it ends.
+10,000 real browser checkouts, 100 of them broken on purpose:
+
+| | Wrong orders found | False alarms |
+|---|---|---|
+| Error alerts | 30 of 100 | 495 of 9,900 |
+| Direct database check | 100 of 100 | 0 of 9,900 |
+| **Observer** | **100 of 100** | **0 of 9,900** |
+
+- Half of the wrong orders were found within 0.4 seconds of the click, 95% within 0.7.
+- Replay storage fell from 100.6 MB to 5.7 MB, and every wrong order kept its clip.
+- Recording added 2.7 ms to the median click.
+
+A direct check finds just as many. Observer adds the replay, the history and the test.
+[All numbers and limits](RESULTS.md)
 
 ## Check it yourself
 

@@ -1,0 +1,9 @@
+{
+  "run_id": "observer-record-31338",
+  "recorded_at": "2026-12-27T19:24:16Z",
+  "revision": "00432df2e0cdfc62ce9c6eda282daa50de29d69d",
+  "clip_sha256": "bea14c59be7bb19469ec6545abf4608fb7260cc6aa60515e0b14979cf7d5f1c9",
+  "captions_sha256": "7bdf028ca63dc3cc012fb463f41af9a780490d1786a3c4d455a9417ae1376d5b",
+  "fixture_sha256": "9aade1f2a7f194f4f0ca4bb14daf6e3dfa47182f4986d60550b266d5a68679b4",
+  "cases": [{"name":"Wrong total","review":{"checkout_id":"b02c2d7a-ee3f-49b1-861f-242b4f081166","created_at":"2026-12-27T19:23:14.920259Z","release":"r-418521","state":"ready","verdict":"amount_mismatch","shown_paise":79900,"saved_paise":99900,"reasons":["stored_total_differs"],"capture":"stored","revision":4,"attempts":[{"seq":1,"attempt_id":"40935d85-d8de-4b92-9881-78bffe3a1a29","shown_paise":79900,"http_status":201,"outcome":"success","trace_id":"8b2f4a910df372c60a9e04629ea297ef"}]}},{"name":"Lost reply","review":{"checkout_id":"05b05487-aaa5-4ce5-99bb-b3b89e85439c","created_at":"2026-12-27T19:23:49.947109Z","release":"r-320669","state":"ready","verdict":"saved_despite_failure","shown_paise":79900,"saved_paise":79900,"reasons":["order_saved_but_failure_shown"],"capture":"stored","revision":4,"attempts":[{"seq":1,"attempt_id":"bbde7ca1-9d48-4f1c-b585-b7d90c0006a5","shown_paise":79900,"http_status":201,"outcome":"failure","trace_id":"91e51225e4ba0b2200e1263087f4eca6"}]}},{"name":"Healthy","review":{"checkout_id":"4222c118-6001-4a7a-a760-5557e06bd0ad","created_at":"2026-12-27T19:23:42.065741Z","release":"r-320669","state":"ready","verdict":"match","shown_paise":79900,"saved_paise":79900,"reasons":["totals_agree"],"capture":"absent","revision":4,"attempts":[{"seq":1,"attempt_id":"6172660e-abbc-49fe-a3ab-b3063acafd88","shown_paise":79900,"http_status":201,"outcome":"success","trace_id":"a26d8522c04611b1be8ac111a66a2c98"}]}}]
+}
