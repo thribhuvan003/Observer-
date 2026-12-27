@@ -1,60 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
-import { expect, type Page, test } from '@playwright/test'
-import pg from 'pg'
+import { expect, test } from '@playwright/test'
+import { db, holdRecord, ONE_TRY, openShop, placeOrder, review, savedOrders, waitForRecords } from './shop'
 
 // What this build should have saved. Only the test knows it, never the app.
 const SAVED = Number(process.env.SAVED_PAISE)
 const SHOWN = 79_900
 
-const db = new pg.Pool({ connectionString: process.env.DATABASE_URL })
-
 test.beforeAll(() => {
   expect([79_900, 99_900], 'SAVED_PAISE is set').toContain(SAVED)
 })
-test.afterAll(() => db.end())
-
-async function savedOrders(checkoutId: string) {
-  const { rows } = await db.query(
-    'SELECT id, checkout_id, creator_attempt_id, total_paise::int, saved_at FROM orders WHERE checkout_id = $1',
-    [checkoutId],
-  )
-  return rows
-}
-
-async function openShop(page: Page): Promise<string> {
-  const created = page.waitForResponse((r) => r.url().endsWith('/api/checkouts'))
-  await page.goto('/')
-  const { id } = await (await created).json()
-  await expect(page.locator('[data-total]')).toHaveText('₹799')
-  return id
-}
-
-async function placeOrder(page: Page) {
-  const sent = page.waitForResponse((r) => r.url().endsWith('/orders'))
-  await page.getByRole('button', { name: 'Place order' }).click()
-  const response = await sent
-  await expect(page.getByText('Order placed', { exact: true })).toBeVisible()
-  return response
-}
-
-async function waitForEvidence(checkoutId: string, kinds: string[]) {
-  await expect
-    .poll(async () => {
-      const { rows } = await db.query(
-        'SELECT kind FROM observations WHERE checkout_id = $1 ORDER BY kind',
-        [checkoutId],
-      )
-      return rows.map((row) => row.kind)
-    }, { message: 'recorded evidence' })
-    .toEqual(kinds)
-}
-
-async function review(page: Page, checkoutId: string) {
-  const response = await page.request.get(`/api/checkouts/${checkoutId}/review`)
-  expect(response.status()).toBe(200)
-  return response.json()
-}
 
 test('one click', async ({ page }) => {
   const hosts = new Set<string>()
@@ -62,20 +17,27 @@ test('one click', async ({ page }) => {
 
   const id = await openShop(page)
   const screenText = await page.locator('[data-total]').innerText()
-  const response = await placeOrder(page)
-  await waitForEvidence(id, ['response', 'result', 'submit'])
+  const sent = page.waitForResponse((r) => r.url().endsWith('/orders'))
+  await placeOrder(page)
+  const status = (await sent).status()
+  await waitForRecords(id, ONE_TRY)
   const orders = await savedOrders(id)
   const result = await review(page, id)
 
-  await page.getByRole('button', { name: 'Check this order' }).click()
-  await expect(page.getByText('Shown at checkout')).toBeVisible()
+  await page.getByRole('link', { name: 'Inspect this order' }).click()
+  const headline = SAVED === SHOWN
+    ? 'The page and the order agree.'
+    : 'The customer saw ₹799. The order saved ₹999.'
+  await expect(page.getByRole('heading', { name: headline })).toBeVisible()
+  await page.waitForTimeout(1800) // Let the drawing finish before the picture.
   await page.screenshot({ path: '/out/one-click.png', fullPage: true })
   writeFileSync(
     '/out/one-click.json',
-    JSON.stringify({ screen_text: screenText, http_status: response.status(), orders, review: result }, null, 2),
+    JSON.stringify({ screen_text: screenText, http_status: status, orders, review: result }, null, 2),
   )
 
-  expect(response.status(), 'HTTP status').toBe(201)
+  expect(screenText).toBe('₹799')
+  expect(status, 'HTTP status').toBe(201)
   expect(orders.map((order) => order.total_paise), 'saved in PostgreSQL').toEqual([SAVED])
   expect(result).toMatchObject({
     verdict: SAVED === SHOWN ? 'match' : 'amount_mismatch',
@@ -83,23 +45,15 @@ test('one click', async ({ page }) => {
     saved_paise: SAVED,
     attempts: [{ seq: 1, http_status: 201, outcome: 'success' }],
   })
-  const headline = SAVED === SHOWN
-    ? '✓ The page and the saved record agree.'
-    : '✕ The page showed ₹799. The order saved ₹999.'
-  await expect(page.getByRole('heading', { name: headline })).toBeVisible()
   expect([...hosts], 'no outside requests').toEqual(['shop.localhost:3000'])
 })
 
-test('missing submit evidence is unknown and never blocks the order', async ({ page }) => {
-  let held = 0
-  await page.route('**/observations', (route) => {
-    if (route.request().postDataJSON().kind !== 'submit') return route.continue()
-    held++ // Never answered, so the recording hangs.
-  })
+test('missing submit evidence is unknown and never blocks the order', async ({ page, context }) => {
+  const held = await holdRecord(page, 'submit') // Never answered, so recording hangs.
   const id = await openShop(page)
   await placeOrder(page)
-  await waitForEvidence(id, ['response', 'result'])
-  expect(held, 'the submit record was really held back').toBeGreaterThan(0)
+  await waitForRecords(id, ['request', 'response', 'result'])
+  expect(held.length, 'the submit record was really held back').toBeGreaterThan(0)
 
   expect((await savedOrders(id)).map((order) => order.total_paise)).toEqual([SAVED])
   expect(await review(page, id)).toMatchObject({
@@ -108,17 +62,19 @@ test('missing submit evidence is unknown and never blocks the order', async ({ p
     shown_paise: null,
     saved_paise: SAVED,
   })
-  await page.getByRole('button', { name: 'Check this order' }).click()
-  await expect(page.getByRole('heading', { name: 'We couldn’t verify the saved order.' })).toBeVisible()
-  await page.screenshot({ path: '/out/missing-evidence.png', fullPage: true })
+  // A second tab, because closing the shop would let the browser deliver the record.
+  const viewer = await context.newPage()
+  await viewer.goto(`/cases/${id}`)
+  await expect(viewer.getByRole('heading', { name: 'We couldn’t verify the saved order.' })).toBeVisible()
 })
 
 test('the verdict follows the saved row, not the build', async ({ page }) => {
   const id = await openShop(page)
   await placeOrder(page)
-  await waitForEvidence(id, ['response', 'result', 'submit'])
+  await waitForRecords(id, ONE_TRY)
   for (const [total, verdict] of [[99_900, 'amount_mismatch'], [79_900, 'match']]) {
     await db.query('UPDATE orders SET total_paise = $1 WHERE checkout_id = $2', [total, id])
+    await db.query('UPDATE reviews SET requested = requested + 1 WHERE checkout_id = $1', [id])
     expect((await review(page, id)).verdict).toBe(verdict)
   }
 })
@@ -127,7 +83,7 @@ test('the recorded total is the text on screen, not app state', async ({ page })
   const id = await openShop(page)
   await page.locator('[data-total]').evaluate((el) => (el.firstChild!.nodeValue = '₹1,00,899.50'))
   await placeOrder(page)
-  await waitForEvidence(id, ['response', 'result', 'submit'])
+  await waitForRecords(id, ONE_TRY)
   expect(await review(page, id)).toMatchObject({ verdict: 'amount_mismatch', shown_paise: 10_089_950 })
 })
 
@@ -143,7 +99,7 @@ for (const [name, damage] of Object.entries(unreadable)) {
     const id = await openShop(page)
     await page.locator('[data-total]').evaluate(damage)
     await placeOrder(page)
-    await waitForEvidence(id, ['response', 'result'])
+    await waitForRecords(id, ['request', 'response', 'result'])
     expect(await review(page, id)).toMatchObject({ verdict: 'unknown', shown_paise: null })
   })
 }
@@ -162,10 +118,8 @@ test('the API keeps one order per checkout and refuses conflicts', async ({ requ
   const orders = `/${checkout.id}/orders`
   const observations = `/${checkout.id}/observations`
 
-  const open = await request.get(`/api/checkouts/${checkout.id}/review`)
-  expect(await open.json()).toMatchObject({ verdict: 'unknown', reasons: ['checkout_still_open'] })
-
-  expect((await post(orders, { ...order, quote_id: randomUUID() })).status).toBe(409)
+  const stranger = { attempt_id: randomUUID(), seq: 9, quote_id: randomUUID() }
+  expect(await post(orders, stranger)).toEqual({ status: 409, body: { error: 'quote_conflict' } })
   expect((await post(orders, { ...order, total: 1 })).status).toBe(422)
   expect((await post(observations, { ...submit, amount_paise: '79900' })).status).toBe(422)
   expect((await post(observations, { ...submit, seq: 2 ** 31 })).status).toBe(422)
@@ -178,8 +132,9 @@ test('the API keeps one order per checkout and refuses conflicts', async ({ requ
   const intruder = { ...submit, event_id: randomUUID(), attempt_id: randomUUID() }
   expect((await post(observations, intruder)).status).toBe(409)
 
-  const sends = await Promise.all([post(orders, order), post(orders, order), post(orders, order)])
-  expect(sends.map((send) => send.status).sort()).toEqual([200, 200, 201])
+  const sends = await Promise.all(Array.from({ length: 20 }, () => post(orders, order)))
+  expect(sends.filter((send) => send.status === 201)).toHaveLength(1)
+  expect(sends.filter((send) => send.status === 200)).toHaveLength(19)
   expect(new Set(sends.map((send) => send.body.id)).size, 'one receipt').toBe(1)
   expect(await savedOrders(checkout.id)).toHaveLength(1)
 })

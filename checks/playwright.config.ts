@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { defineConfig } from '@playwright/test'
 
 // Chromium trusts *.localhost over plain HTTP, as it does the owner's 127.0.0.1.
@@ -7,6 +8,9 @@ export default defineConfig({
   testDir: '.',
   outputDir: '/out/files',
   reporter: [['list'], ['json', { outputFile: '/out/report.json' }]],
+  // Exported cases run only when pair.sh or check.sh mounts them.
+  testIgnore: existsSync('/cases') ? [] : ['portable.spec.ts'],
+  workers: 1,
   retries: 0,
   forbidOnly: true,
   timeout: 30_000,
