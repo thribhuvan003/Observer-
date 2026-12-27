@@ -17,6 +17,7 @@ import captures
 import store
 import telemetry
 from contracts import ConfirmExport, NewCheckout, Observation, PlaceOrder, Verdict
+from explain import explain
 from export import build_case
 
 log = logging.getLogger("uvicorn.error")
@@ -28,6 +29,7 @@ _release = os.environ.pop("RELEASE_ID", "local")
 # Evidence work waits for its own few threads, never for the ones that sell.
 _evidence_threads = CapacityLimiter(store.EVIDENCE_CONNECTIONS)
 _parsing = CapacityLimiter(1)
+_asking = CapacityLimiter(2)
 
 
 async def aside[T](work: Callable[..., T], *args: object) -> T:
@@ -137,6 +139,12 @@ async def reviews(
 @app.post("/api/checkouts/{checkout_id}/export")
 async def export(checkout_id: UUID, body: ConfirmExport) -> dict:
     return build_case(await aside(store.read_review, checkout_id), body.expected_paise)
+
+
+@app.post("/api/checkouts/{checkout_id}/explain")
+async def explain_review(checkout_id: UUID) -> dict:
+    found = await aside(store.read_review, checkout_id)
+    return await to_thread.run_sync(explain, found, limiter=_asking)
 
 
 # Replay

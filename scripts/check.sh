@@ -152,6 +152,11 @@ part6() {
   echo "6. The pages"
   need broken drop_coupon
   expect "home, keyboard and phone sizes" broken home home mobile
+  expect "plain reasons without a model" broken reasons explain --grep rules
+  # A stand-in for the model runs inside the test, so no key and no internet are needed.
+  COMPOSE_FILE=compose.yaml:compose.ai.yaml ANTHROPIC_API_KEY=test EXPLAIN_MODEL=stand-in \
+    ANTHROPIC_BASE_URL=http://checks:9000 need model drop_coupon
+  expect "a model can explain but not decide" model model explain --grep model
 }
 
 if [[ $part == all ]]; then

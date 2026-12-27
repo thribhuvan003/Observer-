@@ -23,7 +23,7 @@ play() { # stack, output folder, Playwright arguments. Set `vars` to pass variab
   shift 2
   mkdir -p "$dir"
   OUT_DIR=$dir timeout 600 docker compose -p "$run-$stack" --profile checks \
-    run --rm --no-deps -T "${vars[@]}" checks "$@" > "$dir/log.txt" 2>&1
+    run --rm --no-deps --use-aliases -T "${vars[@]}" checks "$@" > "$dir/log.txt" 2>&1
 }
 vars=()
 

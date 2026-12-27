@@ -1,0 +1,9 @@
+# Optional. Lets a model word the "Why?" answer. It never decides a verdict.
+# docker compose -f compose.yaml -f compose.ai.yaml up --build
+services:
+  api:
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?set it in .env}
+      EXPLAIN_MODEL: ${EXPLAIN_MODEL:?set it in .env}
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-https://api.anthropic.com}
+    networks: [inner, edge]

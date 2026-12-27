@@ -1,12 +1,13 @@
 'use client'
 
 import { Fragment, useEffect, useState } from 'react'
+import { Explain } from '@/components/Explain'
 import { Export } from '@/components/Export'
 import { type Jump, Replay } from '@/components/Replay'
 import { Timeline } from '@/components/Timeline'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { headline, pollReview, type Review } from '@/lib/review'
+import { headline, pollReview, type Review, VERDICTS } from '@/lib/review'
 
 /** One order: what happened, the replay, and the test. */
 export function Evidence({ checkoutId }: { checkoutId: string }) {
@@ -66,9 +67,12 @@ export function Evidence({ checkoutId }: { checkoutId: string }) {
       <div className="mt-7 grid items-start gap-6 lg:grid-cols-[55fr_45fr]">
         {review.capture === 'stored' && <Replay checkoutId={checkoutId} jump={jump} />}
         <div>
-          {review.verdict === 'amount_mismatch' && review.shown_paise !== null && (
-            <Export checkoutId={checkoutId} shownPaise={review.shown_paise} />
-          )}
+          <div className="flex flex-wrap gap-3">
+            {review.verdict === 'amount_mismatch' && review.shown_paise !== null && (
+              <Export checkoutId={checkoutId} shownPaise={review.shown_paise} />
+            )}
+            {review.verdict && VERDICTS[review.verdict].tone === 'bad' && <Explain checkoutId={checkoutId} />}
+          </div>
           {pending && (
             <Button variant="outline" className="h-11 px-5 text-base" onClick={() => setRound(round + 1)}>
               Check again
