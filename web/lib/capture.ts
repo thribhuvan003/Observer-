@@ -17,6 +17,7 @@ export class Capture {
   private stopRecording: (() => void) | undefined
   private events: string[] = []
   private bytes = 0
+  private secrets = new Set<string>()
   private ordering = false
   private failed = false
   private closed = false
@@ -34,17 +35,19 @@ export class Capture {
   }
 
   /** Mark a click on "Place order". A retry continues the same clip. */
-  submitted(): void {
+  submitted(seq: number): void {
     this.settling?.abort()
     if (!this.stopRecording) this.resume()
     this.ordering = true
-    this.mark('submit')
+    this.startTimer()
+    this.mark('submit', seq)
   }
 
   /** Mark the visible result, then decide whether to keep the clip. */
-  finished(checkoutId: string, outcome: Outcome): void {
+  finished(checkoutId: string, seq: number, outcome: Outcome): void {
     if (outcome === 'failure') this.failed = true
-    this.mark('result')
+    if (this.events.length === 0) return
+    this.mark('result', seq)
     const settling = new AbortController()
     this.settling = settling
     setTimeout(() => {
@@ -54,7 +57,14 @@ export class Capture {
     }, AFTER_RESULT_MS)
   }
 
-  close(): void {
+  /** The shopper left the page. A clip with a result can still be sent. */
+  leave(): void {
+    this.closed = true
+    this.pause()
+    if (!this.settling || this.settling.signal.aborted) this.clear()
+  }
+
+  private close(): void {
     this.closed = true
     this.settling?.abort()
     this.pause()
@@ -66,14 +76,23 @@ export class Capture {
     this.stopRecording = this.record({
       maskAllInputs: true,
       blockSelector: '[data-private]',
-      maskTextSelector: '[data-mask]',
-      emit: (event) => this.append(JSON.stringify(event)),
+      // Hide all text unless the page says it is public.
+      maskTextSelector: '*',
+      maskTextFn: (text, element) => (element?.closest('[data-public]') ? text : text.replace(/\S/g, '*')),
+      emit: (event) => this.append(JSON.stringify(event, withoutQuery)),
     })
+    this.startTimer()
+  }
+
+  private startTimer(): void {
+    clearTimeout(this.limit)
     this.limit = setTimeout(() => this.expire(), MAX_MS)
   }
 
   private pause(): void {
     clearTimeout(this.limit)
+    // Note what must not leak while the page is still there to read.
+    for (const secret of privateStrings()) this.secrets.add(secret)
     this.stopRecording?.()
     this.stopRecording = undefined
   }
@@ -86,8 +105,8 @@ export class Capture {
     this.resume()
   }
 
-  private mark(name: 'submit' | 'result'): void {
-    if (this.stopRecording) this.record?.addCustomEvent(name, {})
+  private mark(name: 'submit' | 'result', seq: number): void {
+    if (this.stopRecording) this.record?.addCustomEvent(name, { seq })
   }
 
   private append(event: string): void {
@@ -127,7 +146,7 @@ export class Capture {
   private async upload(checkoutId: string): Promise<void> {
     if (this.events.length < 2) return
     const text = `{"version":1,"events":[${this.events.join(',')}]}`
-    if (privateStrings().some((secret) => text.includes(secret))) return
+    if ([...this.secrets].some((secret) => text.includes(secret))) return
     const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))
     const body = await new Response(stream).blob()
     if (body.size > MAX_GZIP) return
@@ -139,17 +158,23 @@ export class Capture {
   }
 }
 
-/** Every text, value and attribute inside a private area, as it would look in JSON. */
+/** Links can carry private values after the "?". */
+function withoutQuery(key: string, value: unknown): unknown {
+  return key === 'href' && typeof value === 'string' ? value.replace(/[?#].*/, '') : value
+}
+
+/** Every text, word, value and attribute inside a private area, as it would look in JSON. */
 function privateStrings(): string[] {
-  const found = new Set<string>()
+  const found: string[] = []
+  const addText = (text: string) => found.push(text.trim(), ...text.split(/\s+/))
   for (const element of document.querySelectorAll('[data-private], [data-private] *')) {
-    if (element instanceof HTMLInputElement) found.add(element.value)
+    if (element instanceof HTMLInputElement) addText(element.value)
     for (const { name, value } of element.attributes) {
-      if (name !== 'class' && name !== 'style' && name !== 'type') found.add(value)
+      if (!['class', 'style', 'type', 'data-private'].includes(name)) found.push(value)
     }
     for (const node of element.childNodes) {
-      if (node.nodeType === Node.TEXT_NODE) found.add(node.nodeValue?.trim() ?? '')
+      if (node.nodeType === Node.TEXT_NODE) addText(node.nodeValue ?? '')
     }
   }
-  return [...found].filter((text) => text.length >= 6).map((text) => JSON.stringify(text).slice(1, -1))
+  return found.filter((text) => text.length >= 4).map((text) => JSON.stringify(text).slice(1, -1))
 }

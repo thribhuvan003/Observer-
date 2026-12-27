@@ -7,6 +7,8 @@ CREATE TABLE reviews (
   reasons text[] NOT NULL DEFAULT '{}',
   due_at timestamptz NOT NULL DEFAULT now(),
   checked_at timestamptz,
+  -- An order never writes here. If it closed after the last look, the answer is out of date.
+  saw_closed boolean NOT NULL DEFAULT false,
   CHECK (completed >= 0 AND requested >= completed)
 );
 CREATE INDEX pending_review ON reviews(due_at,checkout_id) WHERE requested > completed;

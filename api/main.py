@@ -2,12 +2,13 @@ import logging
 import os
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from functools import partial
 from typing import Annotated
 from uuid import UUID
 
 import psycopg
-from fastapi import FastAPI, Query, Request, Response
-from fastapi.concurrency import run_in_threadpool
+from anyio import CapacityLimiter, to_thread
+from fastapi import BackgroundTasks, FastAPI, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
@@ -24,10 +25,18 @@ log = logging.getLogger("uvicorn.error")
 _fixture = os.environ.pop("FIXTURE", "none")
 _release = os.environ.pop("RELEASE_ID", "local")
 
+# Evidence work waits for its own few threads, never for the ones that sell.
+_evidence_threads = CapacityLimiter(store.EVIDENCE_CONNECTIONS)
+_parsing = CapacityLimiter(1)
+
+
+async def aside[T](work: Callable[..., T], *args: object) -> T:
+    return await to_thread.run_sync(partial(work, *args), limiter=_evidence_threads)
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    with store.pool:
+    with store.shop, store.evidence:
         yield
     telemetry.flush()
 
@@ -75,31 +84,29 @@ def create_checkout(body: NewCheckout) -> dict:
 
 
 @app.post("/api/checkouts/{checkout_id}/orders")
-def place_order(checkout_id: UUID, body: PlaceOrder, response: Response) -> dict:
-    ids = {"checkout_id": checkout_id, "attempt_id": body.attempt_id}
-    with telemetry.span("place order", **ids) as trace_id:
-        _keep(lambda: store.record_server(checkout_id, body, "request", trace_id))
-        try:
-            with telemetry.span("save order", **ids):
-                status, reply = store.place_order(checkout_id, body, _fixture)
-        except store.Conflict as exc:
-            status, reply = 409, {"error": str(exc)}
-        _keep(lambda: store.record_server(checkout_id, body, "response", trace_id, status))
-    response.status_code = status
+def place_order(
+    checkout_id: UUID, body: PlaceOrder, response: Response, after: BackgroundTasks
+) -> dict:
+    with (
+        telemetry.span("place order", checkout_id=checkout_id, attempt_id=body.attempt_id) as trace_id,
+        telemetry.span("save order", checkout_id=checkout_id),
+    ):
+        response.status_code, reply = store.place_order(checkout_id, body, _fixture)
+    # Runs once the reply is sent, so the shopper never waits for it.
+    after.add_task(record_attempt, checkout_id, body, response.status_code, trace_id)
     return reply
 
 
-def _keep(record: Callable[[], None]) -> None:
-    """Record evidence if possible. Losing it must never fail the order."""
+async def record_attempt(checkout_id: UUID, body: PlaceOrder, status: int, trace_id: str) -> None:
     try:
-        record()
-    except (psycopg.Error, store.Conflict, store.NotFound) as exc:
-        log.warning("evidence not recorded: %s", type(exc).__name__)
+        await aside(store.record_server, checkout_id, body, status, trace_id)
+    except (psycopg.Error, store.Conflict) as exc:
+        log.warning("attempt not recorded: %s", type(exc).__name__)
 
 
 @app.post("/api/checkouts/{checkout_id}/observations", status_code=201)
-def observe(checkout_id: UUID, body: Observation, response: Response) -> dict:
-    if not store.record_browser(checkout_id, body):
+async def observe(checkout_id: UUID, body: Observation, response: Response) -> dict:
+    if not await aside(store.record_browser, checkout_id, body):
         response.status_code = 200
     return {"accepted": True}
 
@@ -108,28 +115,28 @@ def observe(checkout_id: UUID, body: Observation, response: Response) -> dict:
 
 
 @app.get("/api/checkouts/{checkout_id}/review")
-def review(checkout_id: UUID, response: Response) -> dict:
-    found = store.read_review(checkout_id)
+async def review(checkout_id: UUID, response: Response) -> dict:
+    found = await aside(store.read_review, checkout_id)
     if found["state"] == "pending":
         response.status_code = 202
     return found
 
 
 @app.get("/api/reviews")
-def reviews(
+async def reviews(
     limit: Annotated[int, Query(ge=1, le=50)] = 25,
     after: Annotated[str | None, Query(max_length=200)] = None,
     verdict: Verdict | None = None,
 ):
     try:
-        return store.list_reviews(limit, after, verdict)
+        return await aside(store.list_reviews, limit, after, verdict)
     except ValueError:
         return error(422, "invalid_cursor")
 
 
 @app.post("/api/checkouts/{checkout_id}/export")
-def export(checkout_id: UUID, body: ConfirmExport) -> dict:
-    return build_case(store.read_review(checkout_id), body.expected_paise)
+async def export(checkout_id: UUID, body: ConfirmExport) -> dict:
+    return build_case(await aside(store.read_review, checkout_id), body.expected_paise)
 
 
 # Replay
@@ -143,12 +150,12 @@ async def save_capture(checkout_id: UUID, request: Request, response: Response) 
         if len(body) > captures.MAX_GZIP:
             raise captures.TooLarge
     data = bytes(body)
-    await run_in_threadpool(captures.check, data)
-    if not await run_in_threadpool(store.save_capture, checkout_id, data):
+    await to_thread.run_sync(captures.check, data, limiter=_parsing)
+    if not await aside(store.save_capture, checkout_id, data):
         response.status_code = 200
     return {"stored": True}
 
 
 @app.get("/api/checkouts/{checkout_id}/capture")
-def read_capture(checkout_id: UUID) -> Response:
-    return Response(store.read_capture(checkout_id), media_type="application/gzip")
+async def read_capture(checkout_id: UUID) -> Response:
+    return Response(await aside(store.read_capture, checkout_id), media_type="application/gzip")

@@ -31,5 +31,6 @@ stop_all() {
   local stack
   for stack in "${stacks[@]}"; do
     compose "$stack" down -v --rmi local --timeout 2 > /dev/null 2>&1 || true
+    docker rmi "$run-$stack-checks" > /dev/null 2>&1 || true
   done
 }

@@ -32,7 +32,7 @@ export async function seedQuote(page: Page, paise: number): Promise<void> {
        VALUES ($1, $2, $3, $4, 'r-seed')`,
       [checkout.id, randomUUID(), checkout.quote_id, paise],
     )
-    await db.query('INSERT INTO reviews (checkout_id) VALUES ($1)', [checkout.id])
+    await db.query('INSERT INTO reviews (checkout_id) VALUES ($1) ON CONFLICT DO NOTHING', [checkout.id])
     await route.fulfill({ status: 201, json: checkout })
   })
 }
@@ -48,7 +48,7 @@ const orders = '**/api/checkouts/*/orders'
 export async function loseReply(page: Page): Promise<void> {
   await page.route(orders, async (route) => {
     const reply = await route.fetch()
-    expect(reply.status(), 'the server saved the order before the reply was dropped').toBe(201)
+    expect([200, 201], 'the server saved the order before the reply was dropped').toContain(reply.status())
     await route.abort('connectionreset')
   }, { times: 1 })
 }

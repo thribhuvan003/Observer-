@@ -19,6 +19,7 @@ services:
 
   api:
     build: api
+    mem_limit: 512m
     environment:
       DATABASE_URL: postgresql://shop:local-only@db/shop
       RELEASE_ID: ${RELEASE_ID:-r-4c1e}

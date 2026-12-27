@@ -43,8 +43,9 @@ export function CaseList() {
   async function more() {
     if (!page?.next) return
     const found = await load(filter, page.next).catch(() => null)
-    if (found) setPage({ items: [...page.items, ...found.items], next: found.next })
-    else setFailed(true)
+    if (!found) return setFailed(true)
+    // The list may have changed while this was loading.
+    setPage((now) => (now === page ? { items: [...page.items, ...found.items], next: found.next } : now))
   }
 
   return (

@@ -31,7 +31,6 @@ class Evidence:
 class Decision:
     verdict: str
     reasons: tuple[str, ...]
-    shown_paise: int | None
 
 
 def decide(evidence: Evidence) -> Decision:
@@ -41,15 +40,14 @@ def decide(evidence: Evidence) -> Decision:
     order = evidence.order
 
     if order is None:
-        shown = last.shown_paise if last else None
         if not evidence.closed:
             # The order may still arrive, so its absence proves nothing yet.
-            return Decision("unknown", ("checkout_still_open",), shown)
+            return Decision("unknown", ("checkout_still_open",))
         if outcome == "success":
-            return Decision("success_without_order", ("success_shown_without_order",), shown)
+            return Decision("success_without_order", ("success_shown_without_order",))
         if outcome == "failure":
-            return Decision("match", ("no_order_and_failure_shown",), shown)
-        return Decision("unknown", ("result_not_observed",), shown)
+            return Decision("match", ("no_order_and_failure_shown",))
+        return Decision("unknown", ("result_not_observed",))
 
     # Use the attempt that created the order, not the latest one.
     creator = next((a for a in attempts if a.attempt_id == order.creator_attempt_id), None)
@@ -58,10 +56,11 @@ def decide(evidence: Evidence) -> Decision:
     proven = []
     if shown is not None and shown != order.total_paise:
         proven.append(("amount_mismatch", "stored_total_differs"))
-    if outcome == "failure":
+    # If the attempt that made the order was not seen, neither was the last message.
+    if creator and outcome == "failure":
         proven.append(("saved_despite_failure", "order_saved_but_failure_shown"))
     if proven:
-        return Decision(proven[0][0], tuple(reason for _, reason in proven), shown)
+        return Decision(proven[0][0], tuple(reason for _, reason in proven))
 
     missing = []
     if shown is None:
@@ -69,7 +68,7 @@ def decide(evidence: Evidence) -> Decision:
     if outcome != "success":
         missing.append("result_not_observed")
     if missing:
-        return Decision("unknown", tuple(missing), shown)
+        return Decision("unknown", tuple(missing))
     if any(a.outcome == "failure" for a in attempts):
-        return Decision("match", ("totals_agree", "earlier_failure_resolved"), shown)
-    return Decision("match", ("totals_agree",), shown)
+        return Decision("match", ("totals_agree", "earlier_failure_resolved"))
+    return Decision("match", ("totals_agree",))

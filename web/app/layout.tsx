@@ -12,7 +12,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en-IN">
       <body>
-        <header className="mx-auto flex max-w-[1120px] items-center gap-2 px-4 pt-3 sm:px-6">
+        <header data-public className="mx-auto flex max-w-[1120px] items-center gap-2 px-4 pt-3 sm:px-6">
           <Link href="/" className="mr-auto flex min-h-11 items-center text-lg font-semibold">
             Observer
           </Link>
@@ -22,7 +22,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           </nav>
         </header>
         <main className="mx-auto max-w-[1120px] px-4 pt-6 pb-10 sm:px-6">{children}</main>
-        <footer className="mx-auto max-w-[1120px] px-4 pb-6 text-sm text-muted-foreground sm:px-6">
+        <footer data-public className="mx-auto max-w-[1120px] px-4 pb-6 text-sm text-muted-foreground sm:px-6">
           Local checkout demo · synthetic orders
         </footer>
       </body>

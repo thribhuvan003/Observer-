@@ -66,24 +66,24 @@ export function headline(review: Review): string {
 
 const WAITS = [500, 1000, 2000, 2000, 2000, 2000]
 
-export async function fetchReview(checkoutId: string): Promise<Review> {
-  const response = await fetch(`/api/checkouts/${checkoutId}/review`, { cache: 'no-store' })
-  if (!response.ok) throw new Error(`HTTP ${response.status}`)
-  return response.json()
-}
-
 /** Ask again, more and more slowly, until `done` or about 10 seconds have passed. */
 export async function pollReview(
   checkoutId: string,
   done: (review: Review) => boolean,
   signal: AbortSignal,
+  onAnswer?: (review: Review) => void,
 ): Promise<Review | null> {
   let last: Review | null = null
   for (const wait of [0, ...WAITS]) {
     await new Promise((resolve) => setTimeout(resolve, wait))
     if (signal.aborted) return null
-    last = await fetchReview(checkoutId).catch(() => last)
-    if (last && done(last)) return last
+    const response = await fetch(`/api/checkouts/${checkoutId}/review`, { cache: 'no-store', signal }).catch(() => null)
+    if (response?.status === 404) return null
+    if (!response?.ok) continue
+    last = await response.json()
+    if (!last || signal.aborted) return null
+    onAnswer?.(last)
+    if (done(last)) return last
   }
   return last
 }

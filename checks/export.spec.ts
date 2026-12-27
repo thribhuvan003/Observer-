@@ -20,6 +20,7 @@ test('one click becomes a test', async ({ page }) => {
     checkout_id: id,
     kind: 'amount_mismatch',
     expected_paise: 79_900,
+    saved_paise: 99_900,
     steps: [{ do: 'open_shop' }, { do: 'place_order', reply: 'delivered' }],
   })
 })

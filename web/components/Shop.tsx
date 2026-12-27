@@ -3,7 +3,7 @@
 import { Check, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Button } from '@/components/ui/button'
 import { Capture, type Retention } from '@/lib/capture'
@@ -46,12 +46,13 @@ export function Shop({ retention }: { retention: Retention }) {
       .catch(() => setUnavailable(true))
   }, [])
 
-  useEffect(() => {
+  // A layout effect ends the clip while this page is still on screen.
+  useLayoutEffect(() => {
     if (!checkout) return
     const clip = new Capture(retention)
     capture.current = clip
     clip.start().catch(() => undefined)
-    return () => clip.close()
+    return () => clip.leave()
   }, [checkout, retention])
 
   async function placeOrder() {
@@ -60,7 +61,7 @@ export function Shop({ retention }: { retention: Retention }) {
 
     const shown = readTotal()
     if (shown?.quoteId === checkout.quote_id) sendSubmit(attempt, shown.paise)
-    capture.current?.submitted()
+    capture.current?.submitted(attempt.seq)
     setStep('placing')
 
     let next: Step = 'success'
@@ -77,20 +78,20 @@ export function Shop({ retention }: { retention: Retention }) {
     flushSync(() => setStep(next))
     const outcome = readOutcome()
     sendResult(attempt, outcome)
-    capture.current?.finished(checkout.id, outcome)
+    capture.current?.finished(checkout.id, attempt.seq, outcome)
   }
 
   const finished = step === 'success' || step === 'failure'
   const total = checkout?.quoted_paise
 
   return (
-    <section aria-label="Checkout" className="mx-auto max-w-md rounded-lg border bg-white p-5 sm:p-6">
+    <section data-public aria-label="Checkout" className="mx-auto max-w-md rounded-lg border bg-white p-5 sm:p-6">
       <div className="flex items-center gap-4">
         <Backpack />
         <div>
           <h1 className="text-xl font-semibold">Canvas backpack</h1>
-          <p data-private className="text-sm text-muted-foreground">
-            Deliver to Asha Sample
+          <p className="text-sm text-muted-foreground">
+            Deliver to <span data-private className="inline-block">Asha Sample</span>
           </p>
         </div>
       </div>

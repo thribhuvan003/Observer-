@@ -7,12 +7,12 @@ import type { Moment } from '@/components/Timeline'
 import { Button } from '@/components/ui/button'
 
 type Player = InstanceType<typeof import('@rrweb/replay')['Replayer']>
-type Event = { type: number; timestamp: number; data: { tag?: string; width?: number; height?: number } }
+type Event = { type: number; timestamp: number; data: { tag?: string; payload?: { seq: number }; width?: number; height?: number } }
 type State = 'idle' | 'loading' | 'ready' | 'missing'
 
 const META = 4
 const CUSTOM = 5
-export type Jump = { moment: Moment; attempt: number }
+export type Jump = { moment: Moment; seq: number }
 
 async function download(checkoutId: string): Promise<Event[]> {
   const response = await fetch(`/api/checkouts/${checkoutId}/capture`)
@@ -29,12 +29,21 @@ export function Replay({ checkoutId, jump }: { checkoutId: string; jump: Jump | 
   const [playing, setPlaying] = useState(false)
   const [position, setPosition] = useState(0)
   const [length, setLength] = useState(0)
-  const [ratio, setRatio] = useState(1280 / 900)
+  const [ratio, setRatio] = useState(16 / 9)
+  const [skipped, setSkipped] = useState(false)
   const frame = useRef<HTMLDivElement>(null)
+  const opening = useRef<Promise<Player | null> | null>(null)
   const player = useRef<Player | null>(null)
+  const resizing = useRef<ResizeObserver | null>(null)
   const events = useRef<Event[]>([])
 
-  useEffect(() => () => player.current?.destroy(), [])
+  useEffect(
+    () => () => {
+      resizing.current?.disconnect()
+      player.current?.destroy()
+    },
+    [],
+  )
 
   useEffect(() => {
     if (!playing) return
@@ -42,8 +51,13 @@ export function Replay({ checkoutId, jump }: { checkoutId: string; jump: Jump | 
     return () => clearInterval(timer)
   }, [playing])
 
-  async function open(): Promise<Player | null> {
-    if (player.current) return player.current
+  /** Two quick clicks share one player. */
+  function open(): Promise<Player | null> {
+    opening.current ??= build()
+    return opening.current
+  }
+
+  async function build(): Promise<Player | null> {
     setState('loading')
     try {
       const [{ Replayer }, clip] = await Promise.all([import('@rrweb/replay'), download(checkoutId)])
@@ -51,7 +65,9 @@ export function Replay({ checkoutId, jump }: { checkoutId: string; jump: Jump | 
       if (!root) return null
       events.current = clip
       const { width = 1280, height = 900 } = clip.find((event) => event.type === META)?.data ?? {}
-      setRatio(width / height)
+      // Wide pages are mostly empty near the bottom, so crop them to 16:9.
+      // Very tall ones are cut at the bottom.
+      setRatio(Math.max(width > height ? 16 / 9 : 1 / 2, width / height))
       const next = new Replayer(clip as ConstructorParameters<typeof Replayer>[0], {
         root,
         mouseTail: false,
@@ -63,7 +79,8 @@ export function Replay({ checkoutId, jump }: { checkoutId: string; jump: Jump | 
         next.wrapper.style.transformOrigin = '0 0'
         next.wrapper.style.transform = `scale(${root.clientWidth / width})`
       }
-      new ResizeObserver(fit).observe(root)
+      resizing.current = new ResizeObserver(fit)
+      resizing.current.observe(root)
       player.current = next
       setLength(next.getMetaData().totalTime)
       setState('ready')
@@ -77,6 +94,7 @@ export function Replay({ checkoutId, jump }: { checkoutId: string; jump: Jump | 
   async function play() {
     const ready = await open()
     if (!ready) return
+    setSkipped(false)
     ready.play(position >= length ? 0 : position)
     setPlaying(true)
   }
@@ -91,8 +109,10 @@ export function Replay({ checkoutId, jump }: { checkoutId: string; jump: Jump | 
     if (!jump) return
     void open().then((ready) => {
       const start = events.current[0]?.timestamp ?? 0
-      const marks = events.current.filter((e) => e.type === CUSTOM && e.data.tag === jump.moment)
-      const mark = marks[jump.attempt] ?? marks.at(-1)
+      const mark = events.current.find(
+        ({ type, data }) => type === CUSTOM && data.tag === jump.moment && data.payload?.seq === jump.seq,
+      )
+      setSkipped(!!ready && !mark)
       // Stop just after the mark so the frame shows the page at that moment.
       if (ready && mark) seek(mark.timestamp - start + (jump.moment === 'result' ? 300 : 0))
     })
@@ -100,12 +120,13 @@ export function Replay({ checkoutId, jump }: { checkoutId: string; jump: Jump | 
 
   return (
     <figure className="overflow-hidden rounded-lg border bg-white" aria-label="Replay">
-      <div ref={frame} className="relative overflow-hidden bg-muted" style={{ aspectRatio: ratio }} inert>
-        {state !== 'ready' && (
-          <p className="absolute inset-0 grid place-items-center text-muted-foreground">
-            {state === 'missing' ? 'No replay' : state === 'loading' ? 'Loading…' : ''}
-          </p>
-        )}
+      <div className="relative">
+        <div ref={frame} className="relative overflow-hidden bg-muted" style={{ aspectRatio: ratio }} inert />
+        <p role="status" className="absolute inset-0 grid place-items-center text-muted-foreground empty:hidden">
+          {skipped
+            ? <span className="rounded bg-white px-3 py-2">This moment was not recorded.</span>
+            : { idle: 'See what happened', loading: 'Loading…', missing: 'No replay', ready: null }[state]}
+        </p>
       </div>
       <figcaption className="flex items-center gap-3 border-t p-2">
         <Button className="h-11 w-24" onClick={playing ? () => seek(position) : play} disabled={state === 'missing'}>

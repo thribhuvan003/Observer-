@@ -3,12 +3,13 @@
   "title": "One wrong order, as steps anyone can repeat",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "checkout_id", "kind", "expected_paise", "steps"],
+  "required": ["version", "checkout_id", "kind", "expected_paise", "saved_paise", "steps"],
   "properties": {
     "version": { "const": 1 },
     "checkout_id": { "type": "string", "pattern": "^[0-9a-f-]{36}$" },
     "kind": { "const": "amount_mismatch" },
     "expected_paise": { "type": "integer", "minimum": 1, "maximum": 99999999 },
+    "saved_paise": { "type": "integer", "minimum": 1, "maximum": 99999999 },
     "steps": {
       "type": "array",
       "minItems": 2,

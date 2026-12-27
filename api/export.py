@@ -21,5 +21,6 @@ def build_case(review: dict, expected_paise: int) -> dict:
         "checkout_id": str(review["checkout_id"]),
         "kind": "amount_mismatch",
         "expected_paise": expected_paise,
+        "saved_paise": review["saved_paise"],
         "steps": steps,
     }

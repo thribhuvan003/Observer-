@@ -4,6 +4,7 @@ import { db, ONE_TRY, openShop, placeOrder, review, waitForRecords } from './sho
 
 const MODE = process.env.RETENTION
 const SECRETS = ['canary-text-5512', 'canary-value-5512', 'canary-attribute-5512']
+const STRAY = 'canary-stray-5512'
 
 /** Hide made-up secrets in the private area: as text, as a typed value and as an attribute. */
 async function plantSecrets(page: Page) {
@@ -29,15 +30,18 @@ test.describe('keeping everything', () => {
       const body = request.postDataBuffer()
       if (body) sent.push((request.method() === 'PUT' ? gunzipSync(body) : body).toString())
     })
-    const id = await openShop(page)
+    process.env.SHOP_PATH = `/checkout?name=${STRAY}`
+    const id = await openShop(page).finally(() => delete process.env.SHOP_PATH)
     await page.waitForTimeout(500) // The first full picture of the page is taken here.
     await plantSecrets(page)
+    // Text that nobody marked as private or public.
+    await page.locator('main').evaluate((main, text) => main.append(text), STRAY)
     await placeOrder(page)
     await expect.poll(() => storedClip(id), { message: 'clip stored' }).not.toBeNull()
 
     const clip = gunzipSync((await storedClip(id))!).toString()
     expect(clip).toContain('Order placed')
-    for (const secret of [...SECRETS, 'Asha Sample']) {
+    for (const secret of [...SECRETS, STRAY, 'Asha', 'Sample']) {
       expect(clip).not.toContain(secret)
       expect(sent.join()).not.toContain(secret)
     }
@@ -49,7 +53,8 @@ test.describe('keeping everything', () => {
     const id = await openShop(page)
     await page.waitForTimeout(500)
     await plantSecrets(page)
-    await page.locator('h1').evaluate((title, text) => (title.textContent = text!), SECRETS[0])
+    // One private word turns up in public text.
+    await page.locator('h1').evaluate((title) => (title.textContent = 'Bag for Asha'))
     await placeOrder(page)
     await waitForRecords(id, ONE_TRY)
     await page.waitForTimeout(2000)
@@ -74,7 +79,8 @@ test.describe('keeping everything', () => {
     expect(await put(zip({ version: 2, events: [meta, snapshot] })), 'unknown version').toBe(422)
     expect(await put(zip({ version: 1, events: [meta, meta] })), 'no first picture').toBe(422)
     expect(await put(zip({ version: 1, events: [meta, { ...snapshot, run: 1 }] })), 'extra field').toBe(422)
-    expect(await put(gzipSync('['.repeat(200_000))), 'deep nesting').toBe(422)
+    expect(await put(gzipSync('['.repeat(90_000))), 'deep nesting').toBe(422)
+    expect(await put(gzipSync(`[${'{},'.repeat(200_000)}{}]`)), 'too many parts').toBe(413)
     expect(await storedClip(id)).toBeNull()
 
     const good = zip({ version: 1, events: [meta, snapshot] })
@@ -93,6 +99,7 @@ test.describe('keeping only problems', () => {
     const settled = page.waitForResponse(async (response) =>
       response.url().endsWith('/review') && (await response.json()).verdict === 'match')
     const id = await openShop(page)
+    await page.waitForTimeout(500)
     await placeOrder(page)
     await settled
     await page.waitForTimeout(1000)

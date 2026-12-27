@@ -107,6 +107,7 @@ part3() {
   until [[ $(query clean "$waiting") == 0 ]]; do sleep 0.2; done
   one=$(query clean "$answers")
   if [[ $one == "$two" ]]; then ok "one reviewer and two give the same answers"; else bad "answers differ"; fi
+  expect "stuck evidence never stops a sale" clean pressure pressure
 }
 
 part4() {
@@ -130,7 +131,7 @@ pair() { # name, folder of cases, expected exit code, extra variables
   vars=()
   OUT_DIR=$out/pair docker compose -p "$run-broken" --profile checks run --rm --no-deps -T --entrypoint node \
     checks pair.mjs /out/broken/report.json /out/clean/report.json > "$out/pair/$name.json" 2> /dev/null || code=$?
-  if [[ $code == "$want" ]]; then ok "$name"; else bad "$name"; cat "$out/pair/$name.json"; fi
+  if [[ $code == "$want" ]] && { [[ $want == 0 ]] || grep -q '"proven": 0,' "$out/pair/$name.json"; }; then ok "$name"; else bad "$name"; cat "$out/pair/$name.json"; fi
 }
 
 part5() {

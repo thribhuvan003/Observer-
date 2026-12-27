@@ -5,7 +5,8 @@ import { Ajv } from 'ajv'
 import schema from './case.schema.json' with { type: 'json' }
 import { loseReply, openShop, placeOrder, savedOrders, seedQuote } from './shop'
 
-type Case = { expected_paise: number; steps: ({ do: 'open_shop' } | { do: 'place_order'; reply: 'delivered' | 'lost' })[] }
+type Step = { do: 'open_shop' } | { do: 'place_order'; reply: 'delivered' | 'lost' }
+type Case = { expected_paise: number; saved_paise: number; steps: Step[] }
 
 const FOLDER = '/cases'
 const valid = new Ajv({ strictTuples: false }).compile<Case>(schema)
@@ -31,6 +32,9 @@ for (const file of readdirSync(FOLDER).filter((name) => name.endsWith('.json')).
     }
     const orders = await savedOrders(id)
     expect(orders, 'ONE order').toHaveLength(1)
-    expect(orders[0]!.total_paise, 'TARGET saved total').toBe(found.expected_paise)
+    const saved = orders[0]!.total_paise
+    // Right, or wrong in the way that was recorded. Anything else is a different bug.
+    expect([found.expected_paise, found.saved_paise], 'KNOWN saved total').toContain(saved)
+    expect(saved, 'TARGET saved total').toBe(found.expected_paise)
   })
 }

@@ -4,6 +4,7 @@ import zlib
 
 MAX_GZIP = 1024 * 1024
 MAX_JSON = 2 * 1024 * 1024
+MAX_NODES = 100_000
 FULL_SNAPSHOT, META = 2, 4
 
 
@@ -27,13 +28,16 @@ def _unzip(body: bytes) -> bytes:
         raise TooLarge
     if not gzip.eof or gzip.unused_data:
         raise BadCapture
+    # Two megabytes of "{}" would need hundreds of megabytes once parsed.
+    if text.count(b"{") + text.count(b"[") > MAX_NODES:
+        raise TooLarge
     return text
 
 
 def _is_event(event: object) -> bool:
     return (
         isinstance(event, dict)
-        and event.keys() <= {"type", "data", "timestamp", "delay"}
+        and event.keys() <= {"type", "data", "timestamp"}
         and type(event.get("type")) is int
         and 0 <= event["type"] <= 6
         and type(event.get("timestamp")) in (int, float)
