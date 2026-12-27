@@ -70,4 +70,6 @@ def decide(evidence: Evidence) -> Decision:
         missing.append("result_not_observed")
     if missing:
         return Decision("unknown", tuple(missing), shown)
+    if any(a.outcome == "failure" for a in attempts):
+        return Decision("match", ("totals_agree", "earlier_failure_resolved"), shown)
     return Decision("match", ("totals_agree",), shown)

@@ -1,4 +1,4 @@
-"""What the browser may send. Unknown fields are rejected."""
+"""What callers may send. Unknown fields are rejected."""
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -6,6 +6,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 Seq = Annotated[int, Field(strict=True, ge=0, le=2_147_483_647)]
 Paise = Annotated[int, Field(strict=True, ge=1, le=99_999_999)]
+Verdict = Literal[
+    "match", "amount_mismatch", "saved_despite_failure", "success_without_order", "unknown"
+]
 
 
 class Body(BaseModel):
@@ -16,26 +19,31 @@ class NewCheckout(Body):
     session_id: UUID
 
 
-class PlaceOrder(Body):
+class AttemptBody(Body):
     attempt_id: UUID
     seq: Seq
+
+
+class PlaceOrder(AttemptBody):
     quote_id: UUID
 
 
-class Submit(Body):
+class Submit(AttemptBody):
     event_id: UUID
-    attempt_id: UUID
-    seq: Seq
     kind: Literal["submit"]
     amount_paise: Paise
 
 
-class Result(Body):
+class Result(AttemptBody):
     event_id: UUID
-    attempt_id: UUID
-    seq: Seq
     kind: Literal["result"]
     outcome: Literal["success", "failure", "unknown"]
 
 
 Observation = Annotated[Submit | Result, Field(discriminator="kind")]
+
+
+class ConfirmExport(Body):
+    """The reviewer states the total the order should have had."""
+
+    expected_paise: Paise

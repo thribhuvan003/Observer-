@@ -22,7 +22,7 @@ services:
     environment:
       DATABASE_URL: postgresql://shop:local-only@db/shop
       RELEASE_ID: ${RELEASE_ID:-r-4c1e}
-      FIXTURE_DROP_COUPON: ${FIXTURE_DROP_COUPON:-0}
+      FIXTURE: ${FIXTURE:-none}
     depends_on:
       db: { condition: service_healthy }
     networks: [inner]
@@ -32,11 +32,24 @@ services:
       timeout: 3s
       retries: 60
 
+  worker:
+    build: api
+    command: ["python", "worker.py"]
+    init: true
+    environment:
+      DATABASE_URL: postgresql://shop:local-only@db/shop
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [inner]
+
   web:
     build: web
+    environment:
+      RETENTION: ${RETENTION:-selective}
     ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
     depends_on:
       api: { condition: service_healthy }
+      worker: { condition: service_started }
     networks:
       inner: { aliases: [shop.localhost] }
       edge:
@@ -52,7 +65,6 @@ services:
     user: "${RUN_UID:-1000}:${RUN_GID:-1000}"
     environment:
       DATABASE_URL: postgresql://shop:local-only@db/shop
-      SAVED_PAISE: ${SAVED_PAISE:-}
     depends_on:
       web: { condition: service_healthy }
     volumes:

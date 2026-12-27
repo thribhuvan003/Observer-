@@ -1,0 +1,44 @@
+"""Review outdated checkouts, one at a time. Safe to kill and safe to run twice."""
+import logging
+import signal
+import threading
+
+import psycopg
+
+import judge
+import store
+
+IDLE_SECONDS = 0.05
+
+log = logging.getLogger("worker")
+
+
+def review_one() -> bool:
+    """Return False when nothing is waiting."""
+    with store.pool.connection() as db:
+        checkout_id = store.claim_review(db)
+        if checkout_id is None:
+            return False
+        evidence = store.read_evidence(db, checkout_id)
+        store.finish_review(db, checkout_id, judge.decide(evidence))
+        return True
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    stop = threading.Event()
+    for name in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(name, lambda *_: stop.set())
+    with store.pool:
+        while not stop.is_set():
+            try:
+                busy = review_one()
+            except psycopg.Error as exc:
+                log.warning("review will be retried: %s", type(exc).__name__)
+                busy = False
+            if not busy:
+                stop.wait(IDLE_SECONDS)
+
+
+if __name__ == "__main__":
+    main()
