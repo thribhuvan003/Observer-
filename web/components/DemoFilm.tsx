@@ -22,7 +22,7 @@ export function DemoFilm({ recorded }: { recorded: string }) {
           className="aspect-video w-full rounded-md border"
         >
           <source src="/demo/checkout.webm" type="video/webm" />
-          <track default kind="captions" srcLang="en" label="English" src="/demo/checkout.en.vtt" />
+          <track kind="captions" srcLang="en" label="English" src="/demo/checkout.en.vtt" />
           Your browser can’t play this video.
         </video>
         <DialogDescription>

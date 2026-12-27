@@ -99,6 +99,10 @@ test('film', async ({ browser }) => {
   await page.getByRole('button', { name: /Page said/ }).click()
   await wait(3)
 
+  await say('Ask why. It says where to look first.')
+  await page.getByRole('button', { name: 'Why?' }).click()
+  await wait(4)
+
   await say('Same click on the correct build.')
   const right = await order(CORRECT, 'Order placed', 0.8)
   const rightReview = await settled(CORRECT, right, 'match')
