@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# bash scripts/check.sh 1    checks one part (1 to 5)
+# bash scripts/check.sh 1    checks one part (1 to 7)
 # bash scripts/check.sh all  checks everything
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 part=${1:-}
-[[ $part == all || $part =~ ^[1-6]$ ]] || { echo "usage: bash scripts/check.sh 1-6|all" >&2; exit 2; }
+[[ $part == all || $part =~ ^[1-7]$ ]] || { echo "usage: bash scripts/check.sh 1-7|all" >&2; exit 2; }
 
 out=$PWD/results/s$part
 rm -rf "$out"
@@ -159,8 +159,34 @@ part6() {
   expect "a model can explain but not decide" model model explain --grep model
 }
 
+part7() {
+  echo "7. The published numbers"
+  local name dir python=(docker run --rm --network none --user "$RUN_UID:$RUN_GID" -e PYTHONDONTWRITEBYTECODE=1
+    -v "$PWD/bench:/bench:ro" -v "$out:/out" python:3.13-slim-bookworm python)
+  for name in full soak; do
+    dir="$out/$name"
+    mkdir -p "$dir"
+    tar xzf "bench/runs/$name.tgz" -C "$dir"
+    if "${python[@]}" /bench/grade.py "/out/$name" --verify > "$dir/log.txt" 2>&1; then
+      ok "the $name numbers follow from the raw lines"
+    else
+      bad "the $name numbers"
+      cat "$dir/log.txt"
+    fi
+  done
+  "${python[@]}" /bench/report.py /out/soak
+  if cmp -s "$out/soak/results.json" web/public/demo/results.json; then ok "the home page shows them"; else bad "home page numbers"; fi
+  # One changed answer must be noticed.
+  sed -i '1s/"verdict":"[a-z_]*"/"verdict":"unknown"/g' "$out/full/journeys.jsonl"
+  if "${python[@]}" /bench/grade.py /out/full --verify > "$out/full/changed.txt" 2>&1; then
+    bad "a changed line was accepted"
+  else
+    ok "a changed line is refused"
+  fi
+}
+
 if [[ $part == all ]]; then
-  for n in 1 2 3 4 5 6; do "part$n"; done
+  for n in 1 2 3 4 5 6 7; do "part$n"; done
 else
   "part$part"
 fi

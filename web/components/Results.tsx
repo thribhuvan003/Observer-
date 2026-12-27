@@ -47,7 +47,7 @@ export function Results({ results }: { results: Data }) {
         </div>
       </div>
       <p className="mt-6 max-w-[70ch] text-sm text-muted-foreground">
-        <strong className="text-foreground">Where it failed.</strong> {miss}
+        <strong className="text-foreground">The limit.</strong> {miss}
       </p>
     </section>
   )

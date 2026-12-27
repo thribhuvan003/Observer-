@@ -1,0 +1,23 @@
+{
+  "checkouts": 10000,
+  "planted": 100,
+  "found": [
+    {
+      "name": "Error alerts",
+      "count": 30
+    },
+    {
+      "name": "Direct check",
+      "count": 100
+    },
+    {
+      "name": "Observer",
+      "count": 100
+    }
+  ],
+  "false_alarms": 0,
+  "stored_all_bytes": 100627753,
+  "stored_kept_bytes": 5675775,
+  "clips_kept": 100,
+  "miss": "A direct check of the database found just as many. Observer adds the evidence, not extra finds."
+}
