@@ -1,0 +1,172 @@
+'use client'
+
+import { Check, X } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import Link from 'next/link'
+import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { Button } from '@/components/ui/button'
+import { Capture, type Retention } from '@/lib/capture'
+import { type Outcome, RESULT_TEXT, readOutcome, readTotal, sendResult, sendSubmit } from '@/lib/observe'
+import { rupees } from '@/lib/review'
+
+type Checkout = { id: string; quote_id: string; quoted_paise: number }
+type Step = 'ready' | 'placing' | Exclude<Outcome, 'unknown'>
+
+const COUPON_PAISE = 20_000
+
+function sessionId(): string {
+  const id = sessionStorage.getItem('session') ?? crypto.randomUUID()
+  sessionStorage.setItem('session', id)
+  return id
+}
+
+async function post(path: string, body: object): Promise<Response> {
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(10_000),
+  })
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  return response
+}
+
+export function Shop({ retention }: { retention: Retention }) {
+  const [checkout, setCheckout] = useState<Checkout | null>(null)
+  const [step, setStep] = useState<Step>('ready')
+  const [unavailable, setUnavailable] = useState(false)
+  const tries = useRef(0)
+  const capture = useRef<Capture | null>(null)
+
+  useEffect(() => {
+    post('/api/checkouts', { session_id: sessionId() })
+      .then((response) => response.json())
+      .then(setCheckout)
+      .catch(() => setUnavailable(true))
+  }, [])
+
+  useEffect(() => {
+    if (!checkout) return
+    const clip = new Capture(retention)
+    capture.current = clip
+    clip.start().catch(() => undefined)
+    return () => clip.close()
+  }, [checkout, retention])
+
+  async function placeOrder() {
+    if (!checkout) return
+    const attempt = { checkoutId: checkout.id, attemptId: crypto.randomUUID(), seq: ++tries.current }
+
+    const shown = readTotal()
+    if (shown?.quoteId === checkout.quote_id) sendSubmit(attempt, shown.paise)
+    capture.current?.submitted()
+    setStep('placing')
+
+    let next: Step = 'success'
+    try {
+      await post(`/api/checkouts/${checkout.id}/orders`, {
+        attempt_id: attempt.attemptId,
+        seq: attempt.seq,
+        quote_id: checkout.quote_id,
+      })
+    } catch {
+      next = 'failure'
+    }
+    // Draw the message first, then read it back from the page.
+    flushSync(() => setStep(next))
+    const outcome = readOutcome()
+    sendResult(attempt, outcome)
+    capture.current?.finished(checkout.id, outcome)
+  }
+
+  const finished = step === 'success' || step === 'failure'
+  const total = checkout?.quoted_paise
+
+  return (
+    <section aria-label="Checkout" className="mx-auto max-w-md rounded-lg border bg-white p-5 sm:p-6">
+      <div className="flex items-center gap-4">
+        <Backpack />
+        <div>
+          <h1 className="text-xl font-semibold">Canvas backpack</h1>
+          <p data-private className="text-sm text-muted-foreground">
+            Deliver to Asha Sample
+          </p>
+        </div>
+      </div>
+
+      <dl className="mt-5 grid grid-cols-[1fr_auto] gap-y-2">
+        <dt>Price</dt>
+        <dd className="text-right">{total ? rupees(total + COUPON_PAISE) : '…'}</dd>
+        <dt>Coupon</dt>
+        <dd className="text-right">−{rupees(COUPON_PAISE)}</dd>
+        <dt className="border-t pt-3 text-xl font-semibold">Total</dt>
+        <dd className="border-t pt-3 text-right text-xl font-semibold">
+          {checkout ? (
+            <span data-total data-quote-id={checkout.quote_id}>
+              {rupees(checkout.quoted_paise)}
+            </span>
+          ) : (
+            '…'
+          )}
+        </dd>
+      </dl>
+
+      {step !== 'success' && (
+        <Button className="mt-5 h-12 w-full text-base" onClick={placeOrder} disabled={!checkout || step === 'placing'}>
+          {step === 'placing' ? 'Placing…' : step === 'failure' ? 'Try again' : 'Place order'}
+        </Button>
+      )}
+
+      <div role="status" className="mt-4 flex items-center gap-2 font-semibold empty:hidden">
+        {finished && (
+          <>
+            <motion.span
+              key={step}
+              aria-hidden
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ type: 'spring', stiffness: 500, damping: 24 }}
+              className={`grid size-6 place-items-center rounded-full text-white ${step === 'success' ? 'bg-confirmed' : 'bg-destructive'}`}
+            >
+              {step === 'success' ? <Check size={16} /> : <X size={16} />}
+            </motion.span>
+            <span data-result>{RESULT_TEXT[step]}</span>
+          </>
+        )}
+      </div>
+      {unavailable && (
+        <p role="alert" className="mt-4 text-destructive">
+          The shop is closed. Reload to try again.
+        </p>
+      )}
+
+      <AnimatePresence>
+        {finished && checkout && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            transition={{ delay: 0.2, duration: 0.25 }}
+            className="overflow-hidden"
+          >
+            <Button asChild variant="outline" className="mt-4 h-12 w-full text-base">
+              <Link href={`/cases/${checkout.id}`}>Inspect this order</Link>
+            </Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
+  )
+}
+
+function Backpack() {
+  return (
+    <svg viewBox="0 0 64 64" className="size-16 shrink-0" aria-hidden>
+      <path d="M24 14a8 8 0 0 1 16 0" fill="none" stroke="#172033" strokeWidth="3" />
+      <path d="M14 28a18 14 0 0 1 36 0v24a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6z" fill="#1649b7" />
+      <path d="M20 40h24v12a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4z" fill="#0f3587" />
+      <path d="M20 40h24M32 40v5" stroke="#f7f8fa" strokeWidth="2" />
+      <path d="M24 26h16" stroke="#f7f8fa" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  )
+}
