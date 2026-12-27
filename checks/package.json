@@ -1,0 +1,13 @@
+{
+  "name": "observer-checks",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@playwright/test": "1.66.1",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/pg": "8.23.1"
+  }
+}

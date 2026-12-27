@@ -1,0 +1,7 @@
+.git
+.env
+plan
+results
+**/node_modules
+**/.next
+**/__pycache__

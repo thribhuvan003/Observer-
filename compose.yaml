@@ -1,0 +1,66 @@
+name: observer
+
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: local-only
+      POSTGRES_DB: shop
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d:ro
+    networks: [inner]
+    healthcheck:
+      # -h avoids the temporary server that runs while the tables are created.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "shop"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  api:
+    build: api
+    environment:
+      DATABASE_URL: postgresql://shop:local-only@db/shop
+      RELEASE_ID: ${RELEASE_ID:-r-4c1e}
+      FIXTURE_DROP_COUPON: ${FIXTURE_DROP_COUPON:-0}
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [inner]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/health', timeout=2)"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  web:
+    build: web
+    ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+    networks:
+      inner: { aliases: [shop.localhost] }
+      edge:
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  checks:
+    build: checks
+    profiles: [checks]
+    user: "${RUN_UID:-1000}:${RUN_GID:-1000}"
+    environment:
+      DATABASE_URL: postgresql://shop:local-only@db/shop
+      SAVED_PAISE: ${SAVED_PAISE:-}
+    depends_on:
+      web: { condition: service_healthy }
+    volumes:
+      - ${OUT_DIR:-./results/manual}:/out
+    networks: [inner]
+
+networks:
+  # No route to the internet. The browser, API and database stay on it.
+  inner:
+    internal: true
+  edge:
