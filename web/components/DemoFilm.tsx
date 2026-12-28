@@ -9,7 +9,7 @@ export function DemoFilm({ recorded }: { recorded: string }) {
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline" className="h-12 px-6 text-base font-semibold">
-          <Play /> Watch the demo
+          <Play /> Watch a wrong price
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-4xl">

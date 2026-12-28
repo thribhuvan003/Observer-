@@ -3,18 +3,18 @@ import { DemoFilm } from '@/components/DemoFilm'
 import { Mismatch } from '@/components/Mismatch'
 import { Results } from '@/components/Results'
 import { Button } from '@/components/ui/button'
-import { latestWrongOrder, readDemo, readResults } from '@/lib/demo'
+import { readDemo, readResults } from '@/lib/demo'
 
 const STEPS = [
-  ['What the shopper saw', 'The page reports the total and the message on screen.'],
-  ['What the shop saved', 'The order as it really is in the database.'],
-  ['Observer compares them', 'If they differ, it flags the order and keeps a replay.'],
+  ['A customer complains', '“It said failed, but my order came.” Your error alert only says a request failed.'],
+  ['You open their order', 'What the page told them sits next to what your shop really saved.'],
+  ['You watch it happen', 'A replay shows what was on their screen, so you know what to fix.'],
 ]
 
 export const dynamic = 'force-dynamic'
 
 export default async function Home() {
-  const [demo, results, wrongOrder] = await Promise.all([readDemo(), readResults(), latestWrongOrder()])
+  const [demo, results] = await Promise.all([readDemo(), readResults()])
   const recorded =
     demo && new Date(demo.recorded_at).toLocaleDateString('en-IN', { dateStyle: 'medium', timeZone: 'UTC' })
 
@@ -23,18 +23,16 @@ export default async function Home() {
       <section className="grid items-center gap-x-16 gap-y-12 lg:grid-cols-[1.4fr_1fr]">
         <div>
           <h1 className="text-[2.5rem] leading-[1.04] sm:text-[3.25rem]">
-            <span className="block">The customer saw ₹799.</span> <span className="block">The order saved ₹999.</span>
+            <span className="block">The page said “Order failed”.</span>{' '}
+            <span className="block">The order went through.</span>
           </h1>
-          <p className="mt-5 max-w-[40ch] text-lg text-pretty leading-relaxed text-muted-foreground sm:text-xl sm:leading-relaxed">
-            A shop can save the wrong price while the page says “Order placed”. Observer catches it and keeps a replay.
+          <p className="mt-5 max-w-[46ch] text-lg text-pretty leading-relaxed text-muted-foreground sm:text-xl sm:leading-relaxed">
+            So the customer orders again, or leaves. Observer compares what customers saw with what the shop saved, and
+            shows developers where the two disagree.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild className="h-12 px-6 text-base font-semibold">
-              {wrongOrder ? (
-                <Link href={`/cases/${wrongOrder}`}>Inspect this order</Link>
-              ) : (
-                <Link href="/checkout">Try the shop</Link>
-              )}
+              <Link href="/checkout?demo=lost-reply">Try it as a customer</Link>
             </Button>
             {recorded && <DemoFilm recorded={recorded} />}
           </div>
@@ -42,7 +40,7 @@ export default async function Home() {
         <Mismatch />
       </section>
       <section>
-        <h2 className="text-3xl sm:text-4xl">How it works</h2>
+        <h2 className="text-3xl sm:text-4xl">When you would use it</h2>
         <ol className="mt-8 grid gap-8 md:grid-cols-3 md:gap-12">
           {STEPS.map(([title, text], index) => (
             <li key={title} className="border-t-2 border-foreground pt-5">

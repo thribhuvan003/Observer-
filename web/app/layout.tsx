@@ -4,8 +4,8 @@ import type { ReactNode } from 'react'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Observer',
-  description: 'See what a checkout showed, and what it really saved.',
+  title: 'Observer: the page said failed, the order went through',
+  description: 'Compares what a customer saw at checkout with what the shop saved, and keeps a replay as proof.',
 }
 
 const SOURCE = 'https://github.com/thribhuvan003/Observer-'
@@ -20,7 +20,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             Observer
           </Link>
           <nav className="-mr-3 flex font-medium">
-            <NavLink href="/checkout">Shop</NavLink>
+            <NavLink href="/checkout?demo=lost-reply">Try it</NavLink>
             <NavLink href="/cases">Orders</NavLink>
             <NavLink href={SOURCE}>Code</NavLink>
           </nav>

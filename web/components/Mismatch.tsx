@@ -1,6 +1,6 @@
 'use client'
 
-import { Check } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 
 /** The whole problem in one picture: the page and the database, side by side. */
@@ -18,21 +18,19 @@ export function Mismatch() {
         {...enter(0.1, { y: 16 })}
         className="col-span-2 mr-10 rounded-xl border bg-white p-5 shadow-[0_12px_32px_-16px_rgb(23_32_51/0.25)] sm:mr-16 sm:p-6"
       >
-        <p className="text-sm text-muted-foreground">What the shopper saw</p>
+        <p className="text-sm text-muted-foreground">What the customer saw</p>
         <dl className="mt-4 grid grid-cols-[1fr_auto] items-baseline gap-y-1.5 [&_dd]:text-right">
           <dt>Canvas backpack</dt>
-          <dd>₹999</dd>
-          <dt>Coupon</dt>
-          <dd>−₹200</dd>
+          <dd>₹799</dd>
           <hr className="col-span-2 mt-2" />
           <dt className="font-semibold">Total</dt>
           <dd className="text-4xl font-bold tracking-[-0.03em]">₹799</dd>
         </dl>
-        <p className="mt-4 mb-9 flex items-center gap-2 font-semibold text-confirmed">
-          <span className="grid size-5 place-items-center rounded-full bg-confirmed text-white">
-            <Check size={13} strokeWidth={3} />
+        <p className="mt-4 mb-9 flex items-center gap-2 font-semibold text-destructive">
+          <span className="grid size-5 place-items-center rounded-full bg-destructive text-white">
+            <X size={13} strokeWidth={3} />
           </span>
-          Order placed
+          Order failed
         </p>
       </motion.div>
       <motion.div
@@ -41,12 +39,12 @@ export function Mismatch() {
       >
         <p className="text-sm text-white/70">What the shop saved</p>
         <div className="mt-2 flex items-end justify-between gap-4">
-          <span className="text-5xl leading-none font-bold tracking-[-0.03em] text-[#ff9a78] sm:text-6xl">₹999</span>
+          <span className="text-5xl leading-none font-bold tracking-[-0.03em] sm:text-6xl">₹799</span>
           <motion.span
             {...enter(1.3, { scale: 0.8 })}
-            className="rounded-md bg-white/12 px-2.5 py-1 text-sm font-semibold"
+            className="flex items-center gap-1.5 rounded-md bg-white/12 px-2.5 py-1 text-sm font-semibold"
           >
-            ₹200 too much
+            <Check size={14} strokeWidth={3} /> Order saved
           </motion.span>
         </div>
       </motion.div>

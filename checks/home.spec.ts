@@ -1,26 +1,25 @@
 import { createHash } from 'node:crypto'
 import { expect, test } from '@playwright/test'
-import { db, holdRecord, ONE_TRY, openShop, placeOrder, review, waitForRecords } from './shop'
+import { holdRecord, ONE_TRY, openShop, placeOrder, review, savedOrders, waitForRecords } from './shop'
 
-test('the first screen leads to a real order', async ({ page }) => {
-  await db.query("UPDATE reviews SET verdict = 'match' WHERE verdict = 'amount_mismatch'")
+test('the first screen leads to a saved order that looked failed', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The customer saw ₹799. The order saved ₹999.')
-  await page.getByRole('link', { name: 'Try the shop' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The page said “Order failed”. The order went through.')
+  const created = page.waitForResponse((r) => r.url().endsWith('/api/checkouts'))
+  await page.getByRole('link', { name: 'Try it as a customer' }).click()
+  const { id } = await (await created).json()
   await expect(page.locator('[data-total]')).toHaveText('₹799')
-  await placeOrder(page)
-  await page.getByRole('link', { name: 'Inspect this order' }).click()
-  await expect(page.getByRole('heading', { name: 'The customer saw ₹799. The order saved ₹999.' })).toBeVisible()
-  await page.goto('/')
-  await page.getByRole('link', { name: 'Inspect this order' }).click()
-  await expect(page).toHaveURL(/\/cases\//)
+  await placeOrder(page, 'Order failed')
+  expect(await savedOrders(id), 'the order was really saved').toHaveLength(1)
+  await page.getByRole('link', { name: 'See what the shop saved' }).click()
+  await expect(page.getByRole('heading', { name: 'The page said it failed. The order was saved.' })).toBeVisible()
 })
 
 test('the film loads only when asked, plays and matches its record', async ({ page }) => {
   const requested: string[] = []
   page.on('request', (request) => requested.push(new URL(request.url()).pathname))
   await page.goto('/')
-  const open = page.getByRole('button', { name: 'Watch the demo' })
+  const open = page.getByRole('button', { name: 'Watch a wrong price' })
   await open.focus()
   await page.keyboard.press('Enter')
   const video = page.locator('video')
@@ -51,9 +50,9 @@ test('the film loads only when asked, plays and matches its record', async ({ pa
 test('the home page explains itself in three steps', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('main').getByRole('listitem').getByRole('heading')).toHaveText([
-    'What the shopper saw',
-    'What the shop saved',
-    'Observer compares them',
+    'A customer complains',
+    'You open their order',
+    'You watch it happen',
   ])
   await expect(page.getByRole('region', { name: 'Results' })).toContainText('Database check')
 })

@@ -10,7 +10,7 @@ for (const width of [320, 390, 760, 1440]) {
     await expect
       .poll(async () => (await (await page.request.get(`/api/checkouts/${id}/review`)).json()).capture)
       .toBe('stored')
-    for (const [name, path] of [['home', '/'], ['orders', '/cases'], ['case', `/cases/${id}`], ['shop', '/checkout']]) {
+    for (const [name, path] of [['home', '/'], ['orders', '/cases'], ['case', `/cases/${id}`], ['shop', '/checkout'], ['demo', '/checkout?demo=lost-reply']]) {
       await page.goto(path!)
       await expect(page.locator('h1')).not.toHaveText('Checking…')
       await page.waitForTimeout(300)

@@ -32,7 +32,8 @@ async function post(path: string, body: object): Promise<Response> {
   return response
 }
 
-export function Shop({ retention }: { retention: Retention }) {
+/** With `loseReply`, the first order is saved but its reply is thrown away, as on a bad connection. */
+export function Shop({ retention, loseReply = false }: { retention: Retention; loseReply?: boolean }) {
   const [checkout, setCheckout] = useState<Checkout | null>(null)
   const [step, setStep] = useState<Step>('ready')
   const [unavailable, setUnavailable] = useState(false)
@@ -71,6 +72,7 @@ export function Shop({ retention }: { retention: Retention }) {
         seq: attempt.seq,
         quote_id: checkout.quote_id,
       })
+      if (loseReply && attempt.seq === 1) throw new Error('reply lost')
     } catch {
       next = 'failure'
     }
@@ -83,9 +85,17 @@ export function Shop({ retention }: { retention: Retention }) {
 
   const finished = step === 'success' || step === 'failure'
   const total = checkout?.quoted_paise
+  // In the demo, the next step is to look at the shop's side, not to order again.
+  const demoFailed = loseReply && step === 'failure'
 
   return (
     <section data-public aria-label="Checkout" className="grid items-center gap-8 md:grid-cols-2 md:gap-16">
+      {loseReply && (
+        <p className="max-w-[60ch] text-lg md:col-span-2">
+          <strong>You are the customer.</strong> Place the order. The shop will save it, but its reply will get lost on
+          the way back to you, as on a weak phone signal.
+        </p>
+      )}
       <div className="grid h-52 place-items-center rounded-2xl bg-muted sm:h-72 md:h-[480px]">
         <Backpack />
       </div>
@@ -119,6 +129,7 @@ export function Shop({ retention }: { retention: Retention }) {
         {step !== 'success' && (
           <Button
             className="mt-7 h-14 w-full text-lg font-semibold"
+            variant={demoFailed ? 'outline' : 'default'}
             onClick={placeOrder}
             disabled={!checkout || step === 'placing'}
           >
@@ -157,8 +168,12 @@ export function Shop({ retention }: { retention: Retention }) {
               transition={{ delay: 0.2, duration: 0.25 }}
               className="overflow-hidden"
             >
-              <Button asChild variant="outline" className="mt-4 h-14 w-full text-lg font-semibold">
-                <Link href={`/cases/${checkout.id}`}>Inspect this order</Link>
+              <Button
+                asChild
+                variant={demoFailed ? 'default' : 'outline'}
+                className="mt-4 h-14 w-full text-lg font-semibold"
+              >
+                <Link href={`/cases/${checkout.id}`}>{demoFailed ? 'See what the shop saved' : 'Inspect this order'}</Link>
               </Button>
             </motion.div>
           )}

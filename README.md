@@ -1,24 +1,34 @@
 # Observer
 
-**A shopper sees ₹799. The database saves ₹999. The page says "Order placed" and no alert fires.**
+**The page said "Order failed". The order went through.**
 
-Observer catches that. It compares what the shopper saw with what was saved, and keeps a replay as proof.
+So the customer orders again, or leaves. Observer compares what the customer saw with what the shop saved. When the two disagree, it flags the order and keeps a replay as proof.
 
-It happens for real: one shop [recorded $83.61 for an order its payment provider took as $83.60](https://github.com/coneyproductions/vms/issues/84).
+**[Try it as a customer](https://observer-checkout.vercel.app/checkout?demo=lost-reply)** · [Home page](https://observer-checkout.vercel.app)
 
-[![Watch the film](web/public/demo/poster.webp)](web/public/demo/checkout.mp4)
+[![An order the page called failed, next to the ₹799 order the shop saved](web/public/order.png)](https://observer-checkout.vercel.app/checkout?demo=lost-reply)
 
-**[Try it live](https://observer-checkout.vercel.app)** · [Watch the film](web/public/demo/checkout.mp4) (40 seconds, with sound)
+**Who is it for?** Developers who run a checkout or booking page. Shoppers never see it.
+
+**When would I open it?** A customer writes "it said failed, but my order came", and you need to see what they saw.
+
+**Why not just use error alerts?** An alert says a request failed. It does not say whether the order was saved. In 10,000 test orders, with faults we planted, alerts fired on 525 and only 30 of those were wrong orders. Observer flagged all 100 wrong orders and nothing else.
+
+**Why not just check the database?** That finds the wrong orders too. It cannot show you what was on the customer's screen.
+
+**Can I add it to my own shop?** Not yet. This is a working demo on one sample shop.
 
 ## Run it
 
 You need Docker with Compose v2.
 
 ```sh
-FIXTURE=drop_coupon docker compose up --build
+docker compose up --build
 ```
 
-Open http://127.0.0.1:3000, place an order, then choose **Inspect this order**.
+Open http://127.0.0.1:3000 and choose **Try it as a customer**.
+
+Observer also catches wrong prices: the customer saw ₹799 and the shop saved ₹999. To see that, start it with `FIXTURE=drop_coupon` and order from http://127.0.0.1:3000/checkout. The [40-second film](web/public/demo/checkout.mp4) shows the same case.
 
 ## How it works
 
@@ -28,7 +38,7 @@ Open http://127.0.0.1:3000, place an order, then choose **Inspect this order**.
 2. The order is saved on its own connection. Evidence can fail without stopping a sale.
 3. A worker compares both sides, and checks again when late evidence arrives.
 4. Only orders that look wrong keep a replay. Private text never leaves the page.
-5. **Make a test** turns a wrong order into a file that fails on the broken build and passes on the fixed one.
+5. For wrong prices, **Make a test** turns the order into a file that fails on the broken build and passes on the fixed one.
 
 If evidence is missing, the answer is **Unknown**. It never guesses.
 
