@@ -26,7 +26,7 @@ test('the film loads only when asked, plays and matches its record', async ({ pa
   const video = page.locator('video')
   await expect(video).toBeVisible()
   await expect.poll(() => requested).toContain('/demo/poster.webp')
-  expect(requested, 'no film before play').not.toContain('/demo/checkout.webm')
+  expect(requested, 'no film before play').not.toContain('/demo/checkout.mp4')
 
   const film = await video.evaluate(async (element: HTMLVideoElement) => {
     element.muted = true
@@ -38,7 +38,7 @@ test('the film loads only when asked, plays and matches its record', async ({ pa
   expect(film).toMatchObject({ width: 1920, error: null })
 
   const manifest = await (await page.request.get('/demo/manifest.json')).json()
-  const clip = await (await page.request.get('/demo/checkout.webm')).body()
+  const clip = await (await page.request.get('/demo/checkout.mp4')).body()
   expect(createHash('sha256').update(clip).digest('hex')).toBe(manifest.clip_sha256)
   const captions = await (await page.request.get('/demo/checkout.en.vtt')).text()
   expect(createHash('sha256').update(captions).digest('hex')).toBe(manifest.captions_sha256)

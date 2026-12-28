@@ -1,0 +1,10 @@
+{
+  "name": "observer-film",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/schibsted-grotesk": "6.0.1",
+    "gsap": "3.15.1",
+    "playwright": "1.66.1"
+  }
+}
