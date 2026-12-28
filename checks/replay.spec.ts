@@ -41,3 +41,15 @@ test('losing the clip does not change the answer', async ({ page }) => {
   await page.waitForTimeout(2500)
   expect(await review(page, id)).toMatchObject({ verdict: 'amount_mismatch', capture: 'absent' })
 })
+
+test('a slow upload still shows the replay', async ({ page }) => {
+  await page.route('**/capture', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2500))
+    await route.continue()
+  })
+  await openShop(page)
+  await placeOrder(page)
+  await page.getByRole('link', { name: 'Inspect this order' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('The order saved ₹999.')
+  await expect(page.getByRole('button', { name: 'See what happened' })).toBeVisible({ timeout: 10_000 })
+})

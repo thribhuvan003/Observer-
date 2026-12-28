@@ -19,7 +19,9 @@ export function Evidence({ checkoutId }: { checkoutId: string }) {
 
   useEffect(() => {
     const stop = new AbortController()
-    const settled = (found: Review) => found.state === 'ready' && found.verdict !== 'unknown'
+    // The replay of a wrong order arrives a moment after the verdict.
+    const settled = ({ verdict, capture }: Review) =>
+      !!verdict && verdict !== 'unknown' && (VERDICTS[verdict].tone === 'good' || capture === 'stored')
     pollReview(checkoutId, settled, stop.signal, setReview)
       .catch(() => null)
       .then((found) => setFailed(!found && !stop.signal.aborted))
@@ -70,7 +72,7 @@ export function Evidence({ checkoutId }: { checkoutId: string }) {
 
       <div className="mt-12 grid items-start gap-x-12 gap-y-8 lg:grid-cols-[3fr_2fr]">
         {review.capture === 'stored' && <Replay checkoutId={checkoutId} jump={jump} />}
-        <div className="grid divide-y *:py-6 first:*:pt-0">
+        <div className="grid divide-y *:py-6 *:first:pt-0">
           {review.verdict && VERDICTS[review.verdict].tone === 'bad' && (
             <Action title="Find the cause" note="See where to look first.">
               <Explain checkoutId={checkoutId} />
