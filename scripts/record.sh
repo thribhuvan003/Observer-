@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # bash scripts/record.sh
-# Takes pictures of three real builds, draws the demo film from them, and saves it for the home page.
+# Takes pictures of the real broken build, draws the demo film from them, and saves it for the home page.
 # Needs Docker and ffmpeg.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -8,33 +8,13 @@ cd "$(dirname "$0")/.."
 out=$PWD/results/record
 demo=$PWD/web/public/demo
 rm -rf "$out"
-mkdir -p "$out/pair" "$out/export/cases"
+mkdir -p "$out"
 source scripts/lib.sh
 trap stop_all EXIT
 
 start broken drop_coupon
-start correct none
-start refusing reject
-
-play broken "$out/export" export --grep 'one click' || { tail -30 "$out/export/log.txt"; exit 1; }
-cp "$out/export/cases/one-click.json" "$out/pair/"
-vars=(-v "$out/pair:/cases:ro")
-play broken "$out/pair/broken" portable || true
-play correct "$out/pair/corrected" portable
-vars=()
-node() { docker run --rm -v "$1:/work" --user "$RUN_UID:$RUN_GID" --entrypoint node "$run-broken-checks" "${@:2}"; }
-node "$out/pair" pair.mjs /work/broken/report.json /work/corrected/report.json > "$out/pair/result.json"
-
-networks=() rules=
-for build in broken correct refusing; do
-  networks+=(--network "$run-${build}_inner")
-  address=$(docker inspect -f "{{(index .NetworkSettings.Networks \"$run-${build}_inner\").IPAddress}}" "$run-$build-web-1")
-  networks+=(--add-host "$build.localhost:$address")
-  rules+="${rules:+, }MAP $build.localhost $address"
-done
-docker run --rm "${networks[@]}" --user "$RUN_UID:$RUN_GID" -e FILM=1 -e HOST_RULES="$rules" \
-  -v "$out:/out" -v "$out/pair:/pair:ro" "$run-broken-checks" film > "$out/log.txt" 2>&1 ||
-  { tail -40 "$out/log.txt"; exit 1; }
+vars=(-e FILM=1)
+play broken "$out" film || { tail -40 "$out/log.txt"; exit 1; }
 
 # Draw the film from those pictures and the raw benchmark lines.
 cp "$demo/results.json" "$out/shots/"
@@ -59,8 +39,7 @@ cat > "$demo/manifest.json" << JSON
   "revision": "$(git rev-parse HEAD)",
   "clip_sha256": "$(sum "$demo/checkout.mp4")",
   "captions_sha256": "$(sum "$demo/checkout.en.vtt")",
-  "fixture_sha256": "$(sum checks/film.spec.ts)",
-  "cases": $(cat "$out/cases.json")
+  "fixture_sha256": "$(sum checks/film.spec.ts)"
 }
 JSON
 ls -la "$demo"

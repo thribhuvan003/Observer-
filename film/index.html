@@ -9,64 +9,35 @@
 
 <section id="buy">
   <div class="shop"><img data-shot="shop" /><img data-shot="placed" id="placed" /><i id="press"></i></div>
-  <ul>
-    <li><b>✓</b>The page says it worked</li>
-    <li><b>✓</b>The server says it worked</li>
-    <li><b>✓</b>No error alerts</li>
-  </ul>
 </section>
 
 <div id="night"></div>
 <section id="saved">
-  <p class="label">Saved in the database</p>
+  <p class="label">Saved by the shop</p>
   <p class="huge" id="wrong">₹999</p>
   <div id="gap"><span>Shown to the shopper</span><strong>₹799</strong><span>Difference</span><strong>₹200</strong></div>
 </section>
 
-<section id="map">
-  <svg viewBox="0 0 1920 1080"><g id="wires"></g><g id="pulses"></g></svg>
-  <div class="node" id="page" style="left:100px;top:430px;width:300px;height:250px"><h3>Page</h3><p>what the shopper sees</p><output></output></div>
-  <div class="node" id="server" style="left:600px;top:320px;width:300px;height:160px"><h3>Server</h3><p>takes the order</p></div>
-  <div class="node dark" id="orders" style="left:1080px;top:320px;width:300px;height:160px"><h3>Orders</h3><p>what was saved</p></div>
-  <div class="node" id="proof" style="left:600px;top:640px;width:300px;height:190px"><h3>Evidence</h3><p>what the page showed, plus a replay</p></div>
-  <div class="node judge" id="judge" style="left:1080px;top:640px;width:300px;height:190px"><h3>Judge</h3><p>fixed rules</p><output><b></b><i></i><b></b></output></div>
-  <div class="verdict" id="v-wrong" style="top:310px"><h3>Wrong total</h3><p>keeps the replay</p></div>
-  <div class="verdict" id="v-hidden" style="top:460px"><h3>Hidden order</h3><p>page said it failed</p></div>
-  <div class="verdict" id="v-match" style="top:610px"><h3>Match</h3><p>replay deleted</p></div>
-  <div class="verdict" id="v-unknown" style="top:760px"><h3>Unknown</h3><p>not enough proof</p></div>
+<section id="compare">
+  <div class="side" id="saw"><p>The shopper saw</p><strong>₹799</strong></div>
+  <div class="side dark" id="kept"><p>The shop saved</p><strong>₹999</strong></div>
+  <b id="differ">≠</b>
+  <p id="flag">✕ Wrong total</p>
 </section>
 
 <section id="app"><div class="window"><div id="lens">
-  <img data-shot="case" /><img data-shot="replay-shown" /><img data-shot="replay-said" /><img data-shot="why" /><i id="ring"></i>
+  <img data-shot="player" /><img data-shot="replay-shown" /><img data-shot="replay-said" /><i id="ring"></i>
 </div></div></section>
-
-<section id="twins">
-  <figure id="twin-a"><img data-shot="lost" /><figcaption class="bad">✕ Order saved</figcaption></figure>
-  <figure id="twin-b"><img data-shot="refused" /><figcaption class="good">✓ No order</figcaption></figure>
-  <p id="same">Every pixel is the same</p>
-</section>
-
-<section id="test">
-  <pre id="file"></pre>
-  <div class="build" id="broken"><h3>Broken build</h3><p class="bad">✕ Test fails</p></div>
-  <div class="build" id="fixed"><h3>Fixed build</h3><p class="good">✓ Test passes</p></div>
-</section>
 
 <section id="numbers">
   <canvas width="1680" height="420"></canvas>
-  <div id="score"><p class="label"></p><p><strong id="found">0</strong> of 100 found</p><p><strong id="false">0</strong> false alarms</p></div>
-  <p class="note">A direct database check also found 100. Observer adds the replay and the test.</p>
+  <div id="score"><p class="label"></p><p><strong id="found">0</strong> of 100 found</p></div>
+  <p class="note">Checking the database directly also finds 100. Observer adds the replay.</p>
 </section>
-<section id="storage">
-  <div><p>Record everything</p><i id="bar-all"></i><strong>0</strong></div>
-  <div><p>Observer</p><i id="bar-kept"></i><strong>0</strong></div>
-  <p class="note">All 100 wrong orders kept their replay.</p>
-</section>
-
 <section id="end">
   <p class="huge">Observer</p>
-  <p>What the shopper saw. What you saved.</p>
-  <p class="label">github.com/thribhuvan003/Observer-</p>
+  <p>What the shopper saw. What the shop saved.</p>
+  <p class="label">observer-checkout.vercel.app</p>
   <p class="note">Music: “From Here” by Tanner Helland, CC BY 4.0</p>
 </section>
 

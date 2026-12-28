@@ -1,9 +1,8 @@
 {
-  "run_id": "observer-record-28710",
-  "recorded_at": "2026-12-28T03:42:30Z",
-  "revision": "11c7674f36a9ce5ba7425bcfd71e07ecdc143d50",
-  "clip_sha256": "d22e5d1ef8cd997ab65410573c1b894eea45f3bce1fcdc299f006b712c211972",
-  "captions_sha256": "dcf021f2baa49a130cfd76ed58c2eb39ac50e74694e9e3d26c2162cdccadd23c",
-  "fixture_sha256": "07e15a2254a7cbf01f6fca5a55f9d7bd5a0c2504c39a405d7c34dd84c45fa61a",
-  "cases": [{"name":"Wrong total","review":{"checkout_id":"be00e5be-9d70-467e-9ac2-070772aa0dd5","created_at":"2026-12-28T03:40:32.710515Z","release":"r-160042","state":"ready","verdict":"amount_mismatch","shown_paise":79900,"saved_paise":99900,"reasons":["stored_total_differs"],"capture":"stored","revision":4,"attempts":[{"seq":1,"attempt_id":"110f3d55-ef21-4c34-9d12-85742c084e50","shown_paise":79900,"http_status":201,"outcome":"success","trace_id":"ed134dcd88d069d35aaaf0b5a0431051"}]}},{"name":"Lost reply","review":{"checkout_id":"e6a702ab-0194-4abf-9e2f-2ee64b223463","created_at":"2026-12-28T03:40:43.498368Z","release":"r-162703","state":"ready","verdict":"saved_despite_failure","shown_paise":79900,"saved_paise":79900,"reasons":["order_saved_but_failure_shown"],"capture":"stored","revision":4,"attempts":[{"seq":1,"attempt_id":"4d41b1f3-b2b6-4f52-ba68-75143bb7f1dd","shown_paise":79900,"http_status":201,"outcome":"failure","trace_id":"7f74022a55ddbbf66ba21055d6932323"}]}},{"name":"Healthy","review":{"checkout_id":"b819d7b9-e51d-44c4-bdc4-0481587d18bd","created_at":"2026-12-28T03:40:41.682483Z","release":"r-162703","state":"ready","verdict":"match","shown_paise":79900,"saved_paise":79900,"reasons":["totals_agree"],"capture":"absent","revision":4,"attempts":[{"seq":1,"attempt_id":"16b4ae7d-9cab-4200-82b7-956f0d6a7e4c","shown_paise":79900,"http_status":201,"outcome":"success","trace_id":"cbcc03d80bffe14febf0907c3713c679"}]}}]
+  "run_id": "observer-draw-3679",
+  "recorded_at": "2026-12-28T04:08:40Z",
+  "revision": "5ebfc5218b93bc53fec3af39ff72c7b23000d8de",
+  "clip_sha256": "8bc2c754403f7befff823027972810b833c017191678834cafb6a40652b4a2ab",
+  "captions_sha256": "83d57600639a0e90ee9cec3f153b229133b8495f08c20aa8a4fdf8902eb389a7",
+  "fixture_sha256": "3a6ce53349c934bf2e2ca3cae3b037d36483ee994f863a06eb23fc01b9c53122"
 }

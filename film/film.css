@@ -2,7 +2,6 @@
 * { box-sizing: border-box; margin: 0; }
 body { width: 1920px; height: 1080px; overflow: hidden; position: relative; background: var(--paper); color: var(--ink);
   font: 500 32px/1.3 'Schibsted Grotesk Variable', sans-serif; }
-#map { top: 50px; bottom: -50px; }
 section, #night { position: absolute; inset: 0; visibility: hidden; }
 #night { background: var(--ink); }
 h3 { font-size: 34px; font-weight: 700; letter-spacing: -.01em; }
@@ -17,58 +16,33 @@ h3 { font-size: 34px; font-weight: 700; letter-spacing: -.01em; }
 #lines i { display: inline-block; font-style: normal; white-space: pre; }
 #lines .light { color: #fff; }
 
-.shop { position: absolute; left: 100px; top: 260px; width: 800px; height: 735px; }
-.shop img { position: absolute; left: 0; top: 0; width: 800px; border-radius: 18px; box-shadow: 0 24px 70px #1720331f; }
+.shop { position: absolute; left: 480px; top: 240px; width: 960px; height: 735px; }
+.shop img { position: absolute; left: 0; top: 0; width: 960px; background: #fff; border-radius: 18px; box-shadow: 0 24px 70px #1720331f; }
 #press { position: absolute; border: 6px solid var(--blue); border-radius: 14px; opacity: 0; }
-#buy ul { position: absolute; left: 1030px; top: 390px; list-style: none; padding: 0; display: grid; gap: 44px; }
-#buy li { font-size: 50px; font-weight: 600; display: flex; align-items: center; gap: 28px; }
-#buy b { width: 72px; height: 72px; border-radius: 50%; display: grid; place-content: center; background: var(--green); color: #fff; font-size: 40px; }
 
 #saved { color: #fff; padding: 330px 100px; }
-#saved .label, #gap span { color: #aeb8ca; }
+#saved .label, #gap span { color: #aeb8ca; font-size: 44px; }
 #wrong { font-size: 400px; color: #ff9d7c; transform-origin: left center; }
 #gap { position: absolute; left: 1220px; top: 420px; display: grid; }
 #gap strong { font-size: 110px; line-height: 1.1; margin-bottom: 34px; letter-spacing: -.03em; }
 
-svg { position: absolute; inset: 0; }
-path { fill: none; stroke: #bcc6d6; stroke-width: 4; }
-#pulses path { stroke: var(--blue); stroke-width: 7; stroke-linecap: round; }
-.node, .verdict { position: absolute; background: #fff; border: 3px solid var(--rule); border-radius: 18px; padding: 24px 28px; }
-.node p, .verdict p { font-size: 27px; color: var(--muted); line-height: 1.25; margin-top: 4px; }
-.dark { background: var(--ink); border-color: var(--ink); color: #fff; } .dark p { color: #aeb8ca; }
-.judge { border-color: var(--blue); border-width: 4px; }
-.node output { position: absolute; left: 28px; bottom: 20px; font-size: 40px; font-weight: 750; transform-origin: left; }
-#judge output { display: flex; gap: 10px; } #judge i { font-style: normal; }
-.verdict { left: 1530px; width: 300px; height: 126px; padding: 18px 26px; }
-.token { position: absolute; left: 0; top: 0; z-index: 3; padding: 9px 22px; border-radius: 40px; background: var(--blue); color: #fff;
-  font-size: 32px; font-weight: 700; white-space: nowrap; visibility: hidden; }
+.side { position: absolute; top: 290px; width: 760px; height: 420px; padding: 56px 64px; border-radius: 24px; background: #fff; border: 3px solid var(--rule); }
+.side p { font-size: 50px; font-weight: 600; } .side strong { font-size: 230px; line-height: 1.15; letter-spacing: -.04em; }
+#saw { left: 100px; } #kept { right: 100px; border: 0; }
+.dark { background: var(--ink); color: #fff; } .dark strong { color: #ff9d7c; }
+#differ { position: absolute; left: 870px; top: 410px; width: 180px; height: 180px; border-radius: 50%; display: grid; place-content: center;
+  background: var(--red); color: #fff; font-size: 120px; line-height: 1; }
+#flag { position: absolute; left: 100px; right: 100px; top: 800px; text-align: center; font-size: 120px; font-weight: 800; letter-spacing: -.03em; color: var(--red); }
 
-.window { position: absolute; left: 180px; top: 250px; width: 1560px; height: 780px; overflow: hidden; border-radius: 20px;
-  border: 3px solid var(--rule); background: var(--paper); box-shadow: 0 30px 80px #17203324; }
+.window { position: absolute; left: 360px; top: 230px; width: 1200px; overflow: hidden; border-radius: 20px; background: #fff; box-shadow: 0 30px 80px #17203324; }
 #lens { position: absolute; inset: 0; transform-origin: 0 0; }
-#lens img { position: absolute; left: 0; top: 0; width: 1554px; }
-#ring { position: absolute; border: 5px solid var(--blue); border-radius: 12px; opacity: 0; }
-
-figure { position: absolute; left: 610px; top: 235px; width: 700px; }
-figure img { width: 700px; display: block; border-radius: 16px; box-shadow: 0 24px 60px #1720331f; }
-figcaption { text-align: center; font-size: 60px; font-weight: 750; margin-top: 22px; }
-#same { position: absolute; left: 0; right: 0; top: 925px; text-align: center; font-size: 54px; font-weight: 700; color: var(--blue); }
-
-pre { position: absolute; left: 640px; top: 330px; width: 640px; padding: 44px 52px; background: #fff; border: 3px solid var(--rule);
-  border-radius: 18px; font: 500 34px/1.5 'DejaVu Sans Mono', monospace; box-shadow: 0 24px 60px #1720331f; z-index: 2; }
-.build { position: absolute; top: 430px; width: 420px; padding: 34px 38px; border: 3px solid var(--rule); border-radius: 18px; background: #fff; }
-.build p { font-size: 46px; font-weight: 750; margin-top: 10px; } #broken { left: 100px; } #fixed { right: 100px; }
+#lens img { position: absolute; left: 0; top: 0; width: 100%; }
+#ring { position: absolute; border: 8px solid var(--blue); border-radius: 50%; opacity: 0; }
 
 canvas { position: absolute; left: 120px; top: 260px; }
-#score { position: absolute; left: 120px; top: 745px; display: flex; align-items: baseline; gap: 90px; font-size: 48px; font-weight: 600; }
-#score .label { width: 330px; font-size: 48px; font-weight: 750; color: var(--ink); }
-#score strong { font-size: 130px; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
-#numbers .note { position: absolute; left: 120px; top: 935px; }
-#storage div { position: absolute; left: 100px; } #storage div p { font-size: 46px; font-weight: 650; }
-#storage div:first-child { top: 330px; } #storage div:nth-child(2) { top: 580px; }
-#storage i { display: inline-block; height: 96px; border-radius: 12px; vertical-align: middle; transform-origin: left; }
-#storage strong { font-size: 72px; margin-left: 32px; vertical-align: middle; letter-spacing: -.02em; }
-#bar-all { width: 1300px; background: #8b93a1; } #bar-kept { background: var(--blue); }
-#storage .note { position: absolute; left: 100px; top: 850px; font-size: 38px; }
+#score { position: absolute; left: 120px; top: 745px; display: flex; align-items: baseline; gap: 60px; font-size: 64px; font-weight: 600; }
+#score .label { width: 420px; font-size: 64px; font-weight: 750; color: var(--ink); }
+#score strong { font-size: 170px; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+#numbers .note { position: absolute; left: 120px; top: 960px; font-size: 36px; }
 #end { padding-top: 300px; text-align: center; font-size: 64px; font-weight: 600; } #end .label { margin-top: 60px; font-size: 44px; color: var(--blue); }
 #end .note { position: absolute; left: 0; right: 0; bottom: 70px; }
