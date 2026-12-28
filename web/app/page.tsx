@@ -20,7 +20,7 @@ export default async function Home() {
           <h1 className="text-[2.5rem] leading-[1.04] sm:text-[3.25rem]">
             <span className="block">The customer saw ₹799.</span> <span className="block">The order saved ₹999.</span>
           </h1>
-          <p className="mt-5 max-w-[38ch] text-lg leading-relaxed text-muted-foreground sm:text-xl sm:leading-relaxed">
+          <p className="mt-5 max-w-[40ch] text-lg text-pretty leading-relaxed text-muted-foreground sm:text-xl sm:leading-relaxed">
             The page said it worked, so no alarm went off. Observer compares both sides and keeps the proof.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
