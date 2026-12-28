@@ -74,12 +74,12 @@ export function Evidence({ checkoutId }: { checkoutId: string }) {
         {review.capture === 'stored' && <Replay checkoutId={checkoutId} jump={jump} />}
         <div className="grid divide-y *:py-6 *:first:pt-0">
           {review.verdict && VERDICTS[review.verdict].tone === 'bad' && (
-            <Action title="Find the cause" note="See where to look first.">
+            <Action title="Find the cause" note="A first hint for the developer.">
               <Explain checkoutId={checkoutId} />
             </Action>
           )}
           {review.verdict === 'amount_mismatch' && review.shown_paise !== null && (
-            <Action title="Stop it coming back" note="Turn these clicks into a test that fails until it is fixed.">
+            <Action title="Stop it coming back" note="Save these clicks as a test. It fails until the bug is fixed.">
               <Export checkoutId={checkoutId} shownPaise={review.shown_paise} />
             </Action>
           )}
@@ -93,13 +93,13 @@ export function Evidence({ checkoutId }: { checkoutId: string }) {
           <details className="text-sm text-muted-foreground">
             <summary className="min-h-11 cursor-pointer py-3 text-base">Details</summary>
             <dl className="grid gap-x-4 gap-y-1 break-all font-mono sm:grid-cols-[auto_1fr]">
-              <dt>checkout</dt>
+              <dt>order</dt>
               <dd>{review.checkout_id}</dd>
-              <dt>release</dt>
+              <dt>shop version</dt>
               <dd>{review.release}</dd>
               {review.attempts.map(({ attempt_id: id, seq, trace_id: trace }) => (
                 <Fragment key={id}>
-                  <dt>trace {seq}</dt>
+                  <dt>log ID {seq}</dt>
                   <dd>{trace ?? 'none'}</dd>
                 </Fragment>
               ))}

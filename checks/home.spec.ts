@@ -6,7 +6,7 @@ test('the first screen leads to a real order', async ({ page }) => {
   await db.query("UPDATE reviews SET verdict = 'match' WHERE verdict = 'amount_mismatch'")
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('The customer saw ₹799. The order saved ₹999.')
-  await page.getByRole('link', { name: 'Run the sample checkout' }).click()
+  await page.getByRole('link', { name: 'Try the shop' }).click()
   await expect(page.locator('[data-total]')).toHaveText('₹799')
   await placeOrder(page)
   await page.getByRole('link', { name: 'Inspect this order' }).click()
@@ -48,16 +48,14 @@ test('the film loads only when asked, plays and matches its record', async ({ pa
   await expect(open).toBeFocused()
 })
 
-test('recorded orders can be compared', async ({ page }) => {
+test('the home page explains itself in three steps', async ({ page }) => {
   await page.goto('/')
-  const story = page.getByRole('region', { name: 'Recorded orders' })
-  await expect(story.getByRole('listitem').last()).toContainText('₹999')
-  await story.getByRole('radio', { name: 'Lost reply' }).click()
-  await expect(story.getByRole('listitem').nth(2)).toContainText('Order failed')
-  await expect(story.getByRole('listitem').last()).toContainText('₹799')
-  await expect(story).toContainText('Recorded run')
-  await page.waitForTimeout(1800)
-  await page.screenshot({ path: '/out/home.png', fullPage: true })
+  await expect(page.getByRole('main').getByRole('listitem').getByRole('heading')).toHaveText([
+    'What the shopper saw',
+    'What the shop saved',
+    'Observer compares them',
+  ])
+  await expect(page.getByRole('region', { name: 'Results' })).toContainText('Database check')
 })
 
 test('orders can be filtered and paged', async ({ page }) => {
@@ -70,6 +68,7 @@ test('orders can be filtered and paged', async ({ page }) => {
   }
   await page.goto('/cases')
   await expect(page.locator('tbody tr')).toHaveCount(25)
+  await expect(page.getByText('Unknown means there isn’t enough proof')).toBeVisible()
   await page.getByRole('button', { name: 'More' }).click()
   await expect.poll(() => page.locator('tbody tr').count()).toBeGreaterThan(30)
   await page.getByRole('radio', { name: 'Wrong total' }).click()

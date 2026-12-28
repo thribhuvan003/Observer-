@@ -8,7 +8,7 @@ It happens for real: one shop [recorded $83.61 for an order its payment provider
 
 [![Watch the film](web/public/demo/poster.webp)](web/public/demo/checkout.mp4)
 
-**[Try it live](https://observer-checkout.vercel.app)** · [Watch the film](web/public/demo/checkout.mp4) (74 seconds, with sound)
+**[Try it live](https://observer-checkout.vercel.app)** · [Watch the film](web/public/demo/checkout.mp4) (40 seconds, with sound)
 
 ## Run it
 
@@ -22,7 +22,7 @@ Open http://127.0.0.1:3000, place an order, then choose **Inspect this order**.
 
 ## How it works
 
-![How one order moves through Observer](web/public/how-an-order-moves.svg)
+![How one order moves through Observer](docs/how-an-order-moves.svg)
 
 1. The page reports the total and the message it really showed.
 2. The order is saved on its own connection. Evidence can fail without stopping a sale.

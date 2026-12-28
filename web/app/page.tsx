@@ -2,9 +2,14 @@ import Link from 'next/link'
 import { DemoFilm } from '@/components/DemoFilm'
 import { Mismatch } from '@/components/Mismatch'
 import { Results } from '@/components/Results'
-import { Story } from '@/components/Story'
 import { Button } from '@/components/ui/button'
 import { latestWrongOrder, readDemo, readResults } from '@/lib/demo'
+
+const STEPS = [
+  ['What the shopper saw', 'The page reports the total and the message on screen.'],
+  ['What the shop saved', 'The order as it really is in the database.'],
+  ['Observer compares them', 'If they differ, it flags the order and keeps a replay.'],
+]
 
 export const dynamic = 'force-dynamic'
 
@@ -21,14 +26,14 @@ export default async function Home() {
             <span className="block">The customer saw ₹799.</span> <span className="block">The order saved ₹999.</span>
           </h1>
           <p className="mt-5 max-w-[40ch] text-lg text-pretty leading-relaxed text-muted-foreground sm:text-xl sm:leading-relaxed">
-            The page said it worked, so no alarm went off. Observer compares both sides and keeps the proof.
+            A shop can save the wrong price while the page says “Order placed”. Observer catches it and keeps a replay.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild className="h-12 px-6 text-base font-semibold">
               {wrongOrder ? (
                 <Link href={`/cases/${wrongOrder}`}>Inspect this order</Link>
               ) : (
-                <Link href="/checkout">Run the sample checkout</Link>
+                <Link href="/checkout">Try the shop</Link>
               )}
             </Button>
             {recorded && <DemoFilm recorded={recorded} />}
@@ -36,19 +41,17 @@ export default async function Home() {
         </div>
         <Mismatch />
       </section>
-      {demo && recorded && <Story cases={demo.cases} recorded={recorded} />}
-      <section className="hidden md:block">
-        <h2 className="text-4xl">Two reports, one judge.</h2>
-        <p className="mt-3 max-w-[60ch] text-lg text-muted-foreground">
-          The page says what it showed. The database says what it kept. Fixed rules compare them.
-        </p>
-        <img
-          src="/how-an-order-moves.svg"
-          width={1200}
-          height={424}
-          alt="An order goes from the page to the server and the database. The page also sends evidence. A judge compares both and marks the order."
-          className="mt-6 h-auto w-full"
-        />
+      <section>
+        <h2 className="text-3xl sm:text-4xl">How it works</h2>
+        <ol className="mt-8 grid gap-8 md:grid-cols-3 md:gap-12">
+          {STEPS.map(([title, text], index) => (
+            <li key={title} className="border-t-2 border-foreground pt-5">
+              <span className="text-lg font-bold text-primary">{index + 1}</span>
+              <h3 className="mt-1 text-2xl font-bold tracking-[-0.03em]">{title}</h3>
+              <p className="mt-2 text-lg text-pretty text-muted-foreground">{text}</p>
+            </li>
+          ))}
+        </ol>
       </section>
       {results && <Results results={results} />}
     </div>

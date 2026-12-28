@@ -33,9 +33,9 @@ export type Review = Summary & { attempts: Attempt[] }
 
 export const VERDICTS: Record<Verdict, { label: string; tone: 'bad' | 'good' | 'plain' }> = {
   amount_mismatch: { label: 'Wrong total', tone: 'bad' },
-  saved_despite_failure: { label: 'Hidden order', tone: 'bad' },
-  success_without_order: { label: 'Missing order', tone: 'bad' },
-  match: { label: 'Match', tone: 'good' },
+  saved_despite_failure: { label: 'Failed, but saved', tone: 'bad' },
+  success_without_order: { label: 'Not saved', tone: 'bad' },
+  match: { label: 'Correct', tone: 'good' },
   unknown: { label: 'Unknown', tone: 'plain' },
 }
 

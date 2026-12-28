@@ -1,9 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { API_URL } from '@/lib/api'
-import type { Recorded } from '@/components/Story'
 
-export type Demo = { recorded_at: string; cases: Recorded[] }
+export type Demo = { recorded_at: string }
 export type Results = {
   checkouts: number
   planted: number

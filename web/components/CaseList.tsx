@@ -63,6 +63,7 @@ export function CaseList() {
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
+      <p className="mt-3 text-muted-foreground">Unknown means there isn’t enough proof to say either way.</p>
 
       {failed && (
         <p role="alert" className="mt-4 text-destructive">

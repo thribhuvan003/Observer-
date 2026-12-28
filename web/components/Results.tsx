@@ -13,7 +13,7 @@ export function Results({ results }: { results: Data }) {
   return (
     <section aria-label="Results">
       <h2 className="text-3xl sm:text-4xl">
-        {count.format(checkouts)} test checkouts. {count.format(planted)} went wrong.
+        {count.format(checkouts)} test orders. {count.format(planted)} broken on purpose.
       </h2>
       <div className="mt-8 grid gap-x-16 gap-y-12 lg:grid-cols-2">
         <Chart title="Wrong orders found" note={`False alarms from Observer: ${count.format(alarms)}`}>
@@ -28,10 +28,10 @@ export function Results({ results }: { results: Data }) {
           ))}
         </Chart>
         <Chart
-          title="Replay stored"
-          note={`Clips of wrong orders kept: ${count.format(results.clips_kept)} of ${count.format(planted)}`}
+          title="Replays stored"
+          note={`Replays of wrong orders kept: ${count.format(results.clips_kept)} of ${count.format(planted)}`}
         >
-          <Bar name="Record everything" value={megabytes(results.stored_all_bytes)} share={1} />
+          <Bar name="Keep every replay" value={megabytes(results.stored_all_bytes)} share={1} />
           <Bar
             name="Observer"
             value={megabytes(results.stored_kept_bytes)}

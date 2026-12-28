@@ -7,7 +7,7 @@
       "count": 30
     },
     {
-      "name": "Direct check",
+      "name": "Database check",
       "count": 100
     },
     {
@@ -19,5 +19,5 @@
   "stored_all_bytes": 100627753,
   "stored_kept_bytes": 5675775,
   "clips_kept": 100,
-  "miss": "A direct check of the database found just as many. Observer adds the evidence, not extra finds."
+  "miss": "Checking the database directly finds just as many. Observer adds the replay, not extra finds."
 }

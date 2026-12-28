@@ -151,13 +151,13 @@ def biggest_miss(summary: dict) -> str:
         return f"{planted - clips} of the {planted} wrong orders had no usable clip."
     direct = summary["strategies"]["B2"]["wrong"].get("right", 0)
     if direct >= found:
-        return "A direct check of the database found just as many. Observer adds the evidence, not extra finds."
+        return "Checking the database directly finds just as many. Observer adds the replay, not extra finds."
     return "The faults were planted by us, so this says nothing about how often real shops fail."
 
 
 def results(summary: dict) -> dict:
     rules = summary["storage"]["rules"]
-    names = {"A": "Error alerts", "B2": "Direct check", "C": "Observer"}
+    names = {"A": "Error alerts", "B2": "Database check", "C": "Observer"}
     return {
         "checkouts": summary["planned"]["total"],
         "planted": summary["planned"]["wrong"],

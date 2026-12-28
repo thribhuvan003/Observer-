@@ -6,8 +6,6 @@ import { RESULT_TEXT } from '@/lib/observe'
 import { type Attempt, type Review, rupees } from '@/lib/review'
 import { cn } from '@/lib/utils'
 
-const STATUS: Record<number, string> = { 200: 'OK', 201: 'Created' }
-
 export type Moment = 'submit' | 'result'
 type Tone = 'plain' | 'good' | 'bad'
 type Stop = { label: string; value: string; tone: Tone; Icon: typeof Server; moment?: Moment }
@@ -29,8 +27,8 @@ function stops(review: Review, attempt: Attempt | undefined): Stop[] {
       moment: 'submit',
     },
     {
-      label: 'Server response',
-      value: status === null ? 'None' : `${status} ${STATUS[status] ?? 'Refused'}`,
+      label: 'Shop replied',
+      value: status === null ? 'No reply' : status < 300 ? 'Accepted' : 'Refused',
       tone: 'plain',
       Icon: Server,
     },

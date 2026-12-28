@@ -8,7 +8,7 @@ export default defineConfig({
   testDir: '.',
   outputDir: '/out/files',
   reporter: [['list'], ['json', { outputFile: '/out/report.json' }]],
-  // Exported cases need a mounted folder, and the film needs three builds.
+  // Exported cases need a mounted folder, and the film is only for scripts/record.sh.
   testIgnore: [existsSync('/cases') ? '' : 'portable.spec.ts', process.env.FILM ? '' : 'film.spec.ts'].filter(Boolean),
   workers: 1,
   retries: 0,
@@ -19,6 +19,6 @@ export default defineConfig({
     viewport: { width: 1280, height: 900 },
     deviceScaleFactor: 2,
     locale: 'en-IN',
-    launchOptions: { args: [`--host-resolver-rules=${process.env.HOST_RULES ?? 'MAP shop.localhost web'}`] },
+    launchOptions: { args: ['--host-resolver-rules=MAP shop.localhost web'] },
   },
 })
