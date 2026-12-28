@@ -5,10 +5,13 @@ The verdict is already settled. Nothing here can change it.
 import json
 import logging
 import os
+import re
 from functools import lru_cache
 from typing import Annotated
 
-import anthropic
+import httpx2
+from google import genai
+from google.genai import errors, types
 from pydantic import BaseModel, StringConstraints
 
 from store import Conflict
@@ -17,11 +20,17 @@ log = logging.getLogger("uvicorn.error")
 MODEL = os.environ.get("EXPLAIN_MODEL")
 Line = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=240)]
 
-TASK = """A checkout page and its saved order disagree. You get the recorded facts as JSON. \
-Amounts are in paise (100 paise = 1 rupee); write them as rupees. The verdict is final.
+TASK = """You help a developer debug a checkout. One click sends one request to POST /api/orders. \
+The server works out the total itself, saves one order row and replies 201. There is no payment, cart or email step.
+You get the recorded facts as JSON. The verdict is final.
+amount_mismatch: the page showed one total and the server saved another.
+saved_despite_failure: the order was saved, but the page showed a failure.
+success_without_order: the page showed success, but no order was saved.
+Each try has the total shown, the HTTP status the page received and what the page then said. \
+A null status means no reply reached the page.
 cause: the most likely technical cause, in one short plain sentence. Say "probably".
 check: the first place in the code or logs to look, in one short plain sentence.
-Use only the facts given. If they fit several causes, name the one that explains every fact."""
+Write amounts like ₹799. Use only the facts given, and name nothing that is not in them."""
 
 
 class Explanation(BaseModel):
@@ -34,7 +43,7 @@ def explain(review: dict) -> dict:
     if MODEL:
         try:
             return _ask(MODEL, _facts(review)).model_dump() | {"source": "model"}
-        except (anthropic.AnthropicError, ValueError) as exc:
+        except (errors.APIError, httpx2.HTTPError, ValueError) as exc:
             log.warning("model not used: %s", type(exc).__name__)
     return fixed.model_dump() | {"source": "rule"}
 
@@ -63,24 +72,45 @@ def _rule(review: dict) -> Explanation:
 
 def _facts(review: dict) -> str:
     """Only what happened. No IDs, names, page text or replay."""
-    facts = {key: review[key] for key in ("verdict", "reasons", "shown_paise", "saved_paise")}
+    facts = {"verdict": review["verdict"], "reasons": review["reasons"]}
+    facts |= {"shown": _rupees(review["shown_paise"]), "saved": _rupees(review["saved_paise"])}
     facts["tries"] = [
-        {key: attempt[key] for key in ("shown_paise", "http_status", "outcome")}
+        {"shown": _rupees(attempt["shown_paise"]), "http_status": attempt["http_status"], "page_said": attempt["outcome"]}
         for attempt in review["attempts"]
     ]
-    return json.dumps(facts, sort_keys=True)
+    return json.dumps(facts, sort_keys=True, ensure_ascii=False)
+
+
+def _rupees(paise: int | None) -> str | None:
+    return None if paise is None else f"₹{paise / 100:g}"
 
 
 @lru_cache(maxsize=256)  # The same facts are paid for once.
 def _ask(model: str, facts: str) -> Explanation:
-    client = anthropic.Anthropic(timeout=20, max_retries=0)
-    reply = client.messages.parse(
+    client = genai.Client(http_options=types.HttpOptions(timeout=15_000))
+    reply = client.models.generate_content(
         model=model,
-        max_tokens=2000,
-        system=TASK,
-        messages=[{"role": "user", "content": facts}],
-        output_format=Explanation,
+        contents=facts,
+        config=types.GenerateContentConfig(
+            system_instruction=TASK,
+            response_mime_type="application/json",
+            response_schema=Explanation,
+            max_output_tokens=2000,
+        ),
     )
-    if reply.stop_reason != "end_turn" or reply.parsed_output is None:
-        raise ValueError(reply.stop_reason)
-    return reply.parsed_output
+    if not reply.candidates or reply.candidates[0].finish_reason != types.FinishReason.STOP:
+        raise ValueError("no complete answer")
+    answer = Explanation.model_validate_json(reply.text or "")
+    if invented := _amounts(f"{answer.cause} {answer.check}") - _known(facts):
+        raise ValueError(f"amounts not in the facts: {len(invented)}")
+    return answer
+
+
+def _amounts(text: str) -> set[float]:
+    return {float(number.replace(",", "")) for number in re.findall(r"₹\s*(\d[\d,]*(?:\.\d+)?)", text)}
+
+
+def _known(facts: str) -> set[float]:
+    """Every amount in the facts, and the gaps between them."""
+    amounts = _amounts(facts)
+    return amounts | {abs(a - b) for a in amounts for b in amounts}
