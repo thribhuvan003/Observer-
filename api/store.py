@@ -23,7 +23,9 @@ def _pool(size: int, options: str) -> ConnectionPool:
         max_size=size,
         timeout=3,
         open=False,
-        kwargs={"row_factory": dict_row, "options": options},
+        check=ConnectionPool.check_connection,
+        # A shared pooler gives each transaction any server connection, so nothing is prepared.
+        kwargs={"row_factory": dict_row, "options": options, "prepare_threshold": None},
     )
 
 

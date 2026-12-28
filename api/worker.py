@@ -11,6 +11,7 @@ import store
 
 IDLE_SECONDS = 0.05
 SWEEP_SECONDS = 1
+CATCH_UP = 50
 
 log = logging.getLogger("worker")
 
@@ -24,6 +25,14 @@ def review_one() -> bool:
         evidence = store.read_evidence(db, checkout_id)
         store.finish_review(db, checkout_id, judge.decide(evidence), evidence.closed)
         return True
+
+
+def catch_up() -> None:
+    """Do the waiting reviews now, for a host that cannot keep this process running."""
+    store.request_missed_reviews()
+    for _ in range(CATCH_UP):
+        if not review_one():
+            return
 
 
 def main() -> None:

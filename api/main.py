@@ -19,12 +19,16 @@ import telemetry
 from contracts import ConfirmExport, NewCheckout, Observation, PlaceOrder, Verdict
 from explain import explain
 from export import build_case
+from worker import catch_up
 
 log = logging.getLogger("uvicorn.error")
 
 # Which local build this is. Read once, then removed from the environment.
 _fixture = os.environ.pop("FIXTURE", "none")
 _release = os.environ.pop("RELEASE_ID", "local")
+
+# The hosted site has no worker process, so it reviews when someone looks.
+_review_on_read = os.environ.get("REVIEW_ON_READ") == "1"
 
 # Evidence work waits for its own few threads, never for the ones that sell.
 _evidence_threads = CapacityLimiter(store.EVIDENCE_CONNECTIONS)
@@ -119,6 +123,9 @@ async def observe(checkout_id: UUID, body: Observation, response: Response) -> d
 @app.get("/api/checkouts/{checkout_id}/review")
 async def review(checkout_id: UUID, response: Response) -> dict:
     found = await aside(store.read_review, checkout_id)
+    if _review_on_read and found["state"] == "pending":
+        await aside(catch_up)
+        found = await aside(store.read_review, checkout_id)
     if found["state"] == "pending":
         response.status_code = 202
     return found
@@ -130,6 +137,8 @@ async def reviews(
     after: Annotated[str | None, Query(max_length=200)] = None,
     verdict: Verdict | None = None,
 ):
+    if _review_on_read:
+        await aside(catch_up)
     try:
         return await aside(store.list_reviews, limit, after, verdict)
     except ValueError:
