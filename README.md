@@ -1,12 +1,16 @@
 # Observer
 
-The screen said ₹799. The order saved ₹999. Every request passed.
+**A shopper sees ₹799. The database saves ₹999. The page says "Order placed" and no alert fires.**
 
-Observer compares what a checkout showed with what the database saved.
+Observer catches that. It compares what the shopper saw with what was saved, and keeps a replay as proof.
 
-[![An order that showed ₹799 and saved ₹999](web/public/demo/poster.webp)](web/public/demo/checkout.webm)
+It happens for real: one shop [recorded $83.61 for an order its payment provider took as $83.60](https://github.com/coneyproductions/vms/issues/84).
 
-## Try it
+[![Watch the film](web/public/demo/poster.webp)](web/public/demo/checkout.mp4)
+
+**[Try it live](https://observer-checkout.vercel.app)** · [Watch the film](web/public/demo/checkout.mp4) (74 seconds, with sound)
+
+## Run it
 
 You need Docker with Compose v2.
 
@@ -18,12 +22,7 @@ Open http://127.0.0.1:3000, place an order, then choose **Inspect this order**.
 
 ## How it works
 
-```mermaid
-flowchart LR
-  Page -- order --> API --> DB[(PostgreSQL)]
-  Page -. what the shopper saw .-> API
-  DB --> Worker -- verdict --> DB
-```
+![How one order moves through Observer](web/public/how-an-order-moves.svg)
 
 1. The page reports the total and the message it really showed.
 2. The order is saved on its own connection. Evidence can fail without stopping a sale.
@@ -56,7 +55,7 @@ A direct check finds just as many. Observer adds the replay, the history and the
 bash scripts/check.sh all                      # every test
 bash scripts/pair.sh case.json                 # one exported order, on both builds
 bash scripts/bench.sh --smoke --seed 271226    # a short benchmark
-bash scripts/record.sh                         # the demo film
+bash scripts/record.sh                         # the demo film (needs ffmpeg)
 ```
 
 ## Folders
@@ -67,24 +66,34 @@ bash scripts/record.sh                         # the demo film
 | `api` | Orders, evidence, `judge.py` with the rules, `worker.py` |
 | `db` | Tables |
 | `checks` | Browser tests |
+| `film` | The demo film, drawn from real pictures of the app |
 | `bench` | Benchmark. It has its own answers and never imports the rules |
 
-## Optional: let AI explain
+## Optional: let Gemini explain
 
-**Why?** uses fixed rules. To let a model word the answer, put `ANTHROPIC_API_KEY` and `EXPLAIN_MODEL` in `.env`, then:
+**Why?** uses fixed rules. To let Gemini word the answer, put `GEMINI_API_KEY` in `.env`, then:
 
 ```sh
 docker compose -f compose.yaml -f compose.ai.yaml up --build
 ```
 
 It gets amounts and status codes only. It cannot change a verdict.
+An answer with an amount that is not in the order is thrown away. If Gemini is slow, busy or wrong, the fixed rule answers.
+
+## The live copy
+
+`vercel.json` puts `web` and `api` on Vercel. The tables live in a private Supabase schema ([setup](scripts/supabase.sql)).
+Nothing runs in the background there, so an order is reviewed when someone opens it. Orders are deleted after a week.
 
 ## Limits
 
 - One sample shop, made-up orders and planted faults. It says nothing about how often real shops fail.
-- No login. Run it on your own machine only.
+- No login. Everyone sees the same made-up orders, so never put real ones in it.
+- The speeds above are from one machine, not from the live copy.
 
 ## Credits
 
+Music is "From Here" by [Tanner Helland](https://github.com/tannerhelland/free-music) (CC BY 4.0). Sounds are by [Kenney](https://kenney.nl) (CC0). [Details](film/CREDITS.md)
+The typeface is [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk) (OFL).
 Replay uses [rrweb](https://github.com/rrweb-io/rrweb) and the buttons come from [shadcn/ui](https://github.com/shadcn-ui/ui), both MIT ([licences](licenses)).
 The idea was inspired by [forge-sandboxed](https://github.com/someshwaranM/forge-sandboxed). No code was taken from it.
