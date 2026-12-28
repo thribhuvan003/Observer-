@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, type ReactNode, useEffect, useState } from 'react'
 import { Explain } from '@/components/Explain'
 import { Export } from '@/components/Export'
 import { type Jump, Replay } from '@/components/Replay'
@@ -27,7 +27,7 @@ export function Evidence({ checkoutId }: { checkoutId: string }) {
   }, [checkoutId, round])
 
   if (!review) {
-    return <h1 className="text-3xl font-semibold">{failed ? 'Order not found.' : 'Checking…'}</h1>
+    return <h1 className="text-4xl sm:text-5xl">{failed ? 'Order not found.' : 'Checking…'}</h1>
   }
 
   const index = tryIndex ?? review.attempts.length - 1
@@ -35,7 +35,7 @@ export function Evidence({ checkoutId }: { checkoutId: string }) {
 
   return (
     <>
-      <h1 className="max-w-3xl text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">
+      <h1 className="max-w-4xl text-4xl leading-[1.08] sm:text-5xl">
         <span aria-live="polite">{headline(review)}</span>
       </h1>
 
@@ -56,30 +56,40 @@ export function Evidence({ checkoutId }: { checkoutId: string }) {
         </ToggleGroup>
       )}
 
-      <div className="mt-6">
+      <div className="mt-10">
         <Timeline
           review={review}
           attempt={review.attempts[index]}
-          onSelect={review.capture === 'stored' ? (moment) => setJump({ moment, seq: review.attempts[index]?.seq ?? 0 }) : undefined}
+          onSelect={
+            review.capture === 'stored'
+              ? (moment) => setJump({ moment, seq: review.attempts[index]?.seq ?? 0 })
+              : undefined
+          }
         />
       </div>
 
-      <div className="mt-7 grid items-start gap-6 lg:grid-cols-[55fr_45fr]">
+      <div className="mt-12 grid items-start gap-x-12 gap-y-8 lg:grid-cols-[3fr_2fr]">
         {review.capture === 'stored' && <Replay checkoutId={checkoutId} jump={jump} />}
-        <div>
-          <div className="flex flex-wrap gap-3">
-            {review.verdict === 'amount_mismatch' && review.shown_paise !== null && (
-              <Export checkoutId={checkoutId} shownPaise={review.shown_paise} />
-            )}
-            {review.verdict && VERDICTS[review.verdict].tone === 'bad' && <Explain checkoutId={checkoutId} />}
-          </div>
-          {pending && (
-            <Button variant="outline" className="h-11 px-5 text-base" onClick={() => setRound(round + 1)}>
-              Check again
-            </Button>
+        <div className="grid divide-y *:py-6 first:*:pt-0">
+          {review.verdict && VERDICTS[review.verdict].tone === 'bad' && (
+            <Action title="Find the cause" note="See where to look first.">
+              <Explain checkoutId={checkoutId} />
+            </Action>
           )}
-          <details className="mt-3 text-sm text-muted-foreground">
-            <summary className="min-h-11 cursor-pointer py-3">Details</summary>
+          {review.verdict === 'amount_mismatch' && review.shown_paise !== null && (
+            <Action title="Stop it coming back" note="Turn these clicks into a test that fails until it is fixed.">
+              <Export checkoutId={checkoutId} shownPaise={review.shown_paise} />
+            </Action>
+          )}
+          {pending && (
+            <div>
+              <Button variant="outline" className="h-11 px-5 text-base" onClick={() => setRound(round + 1)}>
+                Check again
+              </Button>
+            </div>
+          )}
+          <details className="text-sm text-muted-foreground">
+            <summary className="min-h-11 cursor-pointer py-3 text-base">Details</summary>
             <dl className="grid gap-x-4 gap-y-1 break-all font-mono sm:grid-cols-[auto_1fr]">
               <dt>checkout</dt>
               <dd>{review.checkout_id}</dd>
@@ -96,5 +106,15 @@ export function Evidence({ checkoutId }: { checkoutId: string }) {
         </div>
       </div>
     </>
+  )
+}
+
+function Action({ title, note, children }: { title: string; note: string; children: ReactNode }) {
+  return (
+    <section>
+      <h2 className="text-xl">{title}</h2>
+      <p className="mt-1 mb-4 text-muted-foreground">{note}</p>
+      {children}
+    </section>
   )
 }

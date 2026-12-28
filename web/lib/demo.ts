@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { API_URL } from '@/lib/api'
 import type { Recorded } from '@/components/Story'
 
 export type Demo = { recorded_at: string; cases: Recorded[] }
@@ -28,9 +29,9 @@ export const readResults = () => read<Results>('results.json')
 /** The newest wrong order on this machine, if there is one. */
 export async function latestWrongOrder(): Promise<string | null> {
   try {
-    const response = await fetch('http://api:8000/api/reviews?verdict=amount_mismatch&limit=1', {
+    const response = await fetch(new URL('/api/reviews?verdict=amount_mismatch&limit=1', API_URL), {
       cache: 'no-store',
-      signal: AbortSignal.timeout(1000),
+      signal: AbortSignal.timeout(2000),
     })
     return (await response.json()).items[0]?.checkout_id ?? null
   } catch {

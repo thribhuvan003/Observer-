@@ -8,22 +8,28 @@ export const metadata: Metadata = {
   description: 'See what a checkout showed, and what it really saved.',
 }
 
+const SOURCE = 'https://github.com/thribhuvan003/Observer-'
+const WIDTH = 'mx-auto w-full max-w-[1160px] px-5 sm:px-8'
+
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en-IN">
-      <body>
-        <header data-public className="mx-auto flex max-w-[1120px] items-center gap-2 px-4 pt-3 sm:px-6">
-          <Link href="/" className="mr-auto flex min-h-11 items-center text-lg font-semibold">
+      <body className="flex min-h-dvh flex-col">
+        <header data-public className={`${WIDTH} flex items-center py-3`}>
+          <Link href="/" className="mr-auto flex min-h-11 items-center text-xl font-bold tracking-[-0.03em]">
             Observer
           </Link>
-          <nav className="flex">
+          <nav className="-mr-3 flex font-medium">
             <NavLink href="/checkout">Shop</NavLink>
             <NavLink href="/cases">Orders</NavLink>
+            <NavLink href={SOURCE}>Code</NavLink>
           </nav>
         </header>
-        <main className="mx-auto max-w-[1120px] px-4 pt-6 pb-10 sm:px-6">{children}</main>
-        <footer data-public className="mx-auto max-w-[1120px] px-4 pb-6 text-sm text-muted-foreground sm:px-6">
-          Local checkout demo · synthetic orders
+        <main className={`${WIDTH} flex-1 pt-8 pb-20 sm:pt-12`}>{children}</main>
+        <footer data-public className="border-t">
+          <p className={`${WIDTH} py-6 text-sm text-muted-foreground`}>
+            Every order here is made up. Nothing is sold and no one is charged.
+          </p>
         </footer>
       </body>
     </html>

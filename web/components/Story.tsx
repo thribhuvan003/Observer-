@@ -14,17 +14,18 @@ export function Story({ cases, recorded }: { cases: Recorded[]; recorded: string
   if (!current) return null
 
   return (
-    <section aria-label="Recorded orders" className="mt-8 rounded-lg border bg-white p-5 sm:p-7">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+    <section aria-label="Recorded orders">
+      <h2 className="text-3xl sm:text-4xl">Follow one order.</h2>
+      <div className="mt-5 mb-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <ToggleGroup
           type="single"
           value={name}
           onValueChange={(value) => value && setName(value)}
           aria-label="Order"
-          className="-ml-2 flex-wrap"
+          className="flex-wrap"
         >
           {cases.map((item) => (
-            <ToggleGroupItem key={item.name} value={item.name} className="h-11 rounded-md px-3 text-base">
+            <ToggleGroupItem key={item.name} value={item.name} className="h-11 px-4 text-base">
               {item.name}
             </ToggleGroupItem>
           ))}

@@ -55,10 +55,10 @@ export function CaseList() {
         value={filter}
         onValueChange={(value) => value && setFilter(value)}
         aria-label="Filter"
-        className="-ml-2 flex-wrap"
+        className="flex-wrap"
       >
         {FILTERS.map((name) => (
-          <ToggleGroupItem key={name} value={name} className="h-11 rounded-md px-3">
+          <ToggleGroupItem key={name} value={name} className="h-11 px-4 text-base">
             {name === 'all' ? 'All' : VERDICTS[name].label}
           </ToggleGroupItem>
         ))}
@@ -71,7 +71,7 @@ export function CaseList() {
       )}
       {page?.items.length === 0 && <p className="mt-6">No orders here yet.</p>}
       {!!page?.items.length && (
-        <Table className="mt-3 text-base">
+        <Table className="mt-5 text-base">
           <TableHeader>
             <TableRow>
               <TableHead>Result</TableHead>
@@ -100,8 +100,8 @@ function Row({ item }: { item: Summary }) {
   const verdict = item.verdict && VERDICTS[item.verdict]
   const tone = verdict ? verdict.tone : 'plain'
   return (
-    <TableRow className="relative h-12">
-      <TableCell className={cn('font-medium', TONE[tone])}>
+    <TableRow className="relative h-14">
+      <TableCell className={cn('font-semibold', TONE[tone])}>
         <Link href={`/cases/${item.checkout_id}`} className="after:absolute after:inset-0">
           <span aria-hidden>{MARK[tone]} </span>
           {verdict ? verdict.label : 'Checking'}
@@ -110,7 +110,7 @@ function Row({ item }: { item: Summary }) {
       <TableCell className="text-right">{item.shown_paise === null ? '–' : rupees(item.shown_paise)}</TableCell>
       <TableCell className="text-right">{item.saved_paise === null ? '–' : rupees(item.saved_paise)}</TableCell>
       <TableCell className="hidden text-right text-muted-foreground sm:table-cell">
-        {new Date(item.created_at).toLocaleTimeString('en-IN')}
+        {new Date(item.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
       </TableCell>
     </TableRow>
   )

@@ -1,12 +1,13 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import '@fontsource-variable/schibsted-grotesk';
 
 :root {
-  --background: #f7f8fa;
+  --background: #ffffff;
   --foreground: #172033;
   --primary: #1649b7;
   --primary-foreground: #ffffff;
-  --muted: #eceff4;
+  --muted: #f3f5f8;
   --muted-foreground: #49566b;
   --accent: #e6ecf9;
   --accent-foreground: #172033;
@@ -15,11 +16,11 @@
   --ring: #1649b7;
   --destructive: #9f3416;
   --confirmed: #126042;
-  --radius: 0.5rem;
+  --radius: 0.625rem;
 }
 
 @theme inline {
-  --font-sans: -apple-system, 'Segoe UI', Roboto, Arial, system-ui, sans-serif;
+  --font-sans: 'Schibsted Grotesk Variable', 'Helvetica Neue', Arial, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
@@ -44,7 +45,13 @@
   }
   body {
     @apply bg-background text-foreground font-sans text-base antialiased;
+  }
+  td {
     font-variant-numeric: tabular-nums;
+  }
+  h1,
+  h2 {
+    @apply font-bold tracking-[-0.03em] text-balance;
   }
   :focus-visible {
     outline: 3px solid var(--ring);

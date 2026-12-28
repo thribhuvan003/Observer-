@@ -8,7 +8,7 @@ export function DemoFilm({ recorded }: { recorded: string }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline" className="h-12 px-5 text-base">
+        <Button variant="outline" className="h-12 px-6 text-base font-semibold">
           <Play /> Watch the demo
         </Button>
       </DialogTrigger>
@@ -21,7 +21,7 @@ export function DemoFilm({ recorded }: { recorded: string }) {
           poster="/demo/poster.webp"
           className="aspect-video w-full rounded-md border"
         >
-          <source src="/demo/checkout.webm" type="video/webm" />
+          <source src="/demo/checkout.mp4" type="video/mp4" />
           <track kind="captions" srcLang="en" label="English" src="/demo/checkout.en.vtt" />
           Your browser can’t play this video.
         </video>

@@ -7,8 +7,12 @@ import type { Moment } from '@/components/Timeline'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-type Player = InstanceType<typeof import('@rrweb/replay')['Replayer']>
-type Event = { type: number; timestamp: number; data: { tag?: string; payload?: { seq: number }; width?: number; height?: number } }
+type Player = InstanceType<(typeof import('@rrweb/replay'))['Replayer']>
+type Event = {
+  type: number
+  timestamp: number
+  data: { tag?: string; payload?: { seq: number }; width?: number; height?: number }
+}
 type State = 'idle' | 'loading' | 'ready' | 'missing'
 
 const META = 4
@@ -120,7 +124,7 @@ export function Replay({ checkoutId, jump }: { checkoutId: string; jump: Jump | 
   }, [jump])
 
   return (
-    <figure className="overflow-hidden rounded-lg border bg-white" aria-label="Replay">
+    <figure className="overflow-hidden rounded-xl border bg-white" aria-label="Replay">
       <div className="relative">
         <div ref={frame} className="relative overflow-hidden bg-muted" style={{ aspectRatio: ratio }} inert />
         <p
@@ -130,10 +134,24 @@ export function Replay({ checkoutId, jump }: { checkoutId: string; jump: Jump | 
             state !== 'ready' && 'bg-muted',
           )}
         >
-          {skipped
-            ? <span className="rounded bg-white px-3 py-2">This moment was not recorded.</span>
-            : { idle: 'See what happened', loading: 'Loading…', missing: 'No replay', ready: null }[state]}
+          {skipped ? (
+            <span className="rounded bg-white px-3 py-2">This moment was not recorded.</span>
+          ) : (
+            { idle: null, loading: 'Loading…', missing: 'No replay', ready: null }[state]
+          )}
         </p>
+        {state === 'idle' && (
+          <button
+            type="button"
+            onClick={play}
+            className="group absolute inset-0 grid cursor-pointer place-content-center justify-items-center gap-3 font-semibold"
+          >
+            <span className="grid size-16 place-items-center rounded-full bg-primary text-white transition-transform group-hover:scale-105">
+              <Play className="ml-1 size-7 fill-current" />
+            </span>
+            See what happened
+          </button>
+        )}
       </div>
       <figcaption className="flex items-center gap-3 border-t p-2">
         <Button className="h-11 w-24" onClick={playing ? () => seek(position) : play} disabled={state === 'missing'}>

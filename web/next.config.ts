@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { API_URL } from './lib/api'
 
 // Replays show recorded pages, so the browser may load nothing from outside.
 const policy = [
@@ -15,12 +16,8 @@ const policy = [
 const config: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
-  headers: async () => [
-    { source: '/:path*', headers: [{ key: 'Content-Security-Policy', value: policy }] },
-  ],
-  rewrites: async () => [
-    { source: '/api/:path*', destination: 'http://api:8000/api/:path*' },
-  ],
+  headers: async () => [{ source: '/:path*', headers: [{ key: 'Content-Security-Policy', value: policy }] }],
+  rewrites: async () => [{ source: '/api/:path*', destination: `${API_URL.replace(/\/$/, '')}/api/:path*` }],
 }
 
 export default config

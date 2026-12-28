@@ -70,7 +70,7 @@ export function Timeline({
   const list = stops(review, attempt)
 
   return (
-    <ol className="grid gap-0 md:grid-cols-4" key={`${review.checkout_id}-${attempt?.seq}`}>
+    <ol className="grid gap-0 md:grid-cols-[1fr_1fr_1fr_auto]" key={`${review.checkout_id}-${attempt?.seq}`}>
       {list.map(({ label, value, tone, Icon, moment }, index) => {
         const last = index === list.length - 1
         const Mark = tone === 'bad' ? X : tone === 'good' ? Check : Minus
@@ -79,7 +79,7 @@ export function Timeline({
             <span className="block text-sm text-muted-foreground">{label}</span>
             <span
               className={cn(
-                'mt-0.5 block text-2xl font-semibold tracking-tight md:text-3xl',
+                'mt-1 block text-2xl font-bold tracking-[-0.03em] lg:text-[2rem]',
                 COLOR[tone],
                 tone === 'bad' && 'underline decoration-2 underline-offset-4',
               )}

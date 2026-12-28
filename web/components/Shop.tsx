@@ -85,84 +85,92 @@ export function Shop({ retention }: { retention: Retention }) {
   const total = checkout?.quoted_paise
 
   return (
-    <section data-public aria-label="Checkout" className="mx-auto max-w-md rounded-lg border bg-white p-5 sm:p-6">
-      <div className="flex items-center gap-4">
+    <section data-public aria-label="Checkout" className="grid items-center gap-8 md:grid-cols-2 md:gap-16">
+      <div className="grid h-52 place-items-center rounded-2xl bg-muted sm:h-72 md:h-[480px]">
         <Backpack />
-        <div>
-          <h1 className="text-xl font-semibold">Canvas backpack</h1>
-          <p className="text-sm text-muted-foreground">
-            Deliver to <span data-private className="inline-block">Asha Sample</span>
-          </p>
-        </div>
       </div>
-
-      <dl className="mt-5 grid grid-cols-[1fr_auto] gap-y-2">
-        <dt>Price</dt>
-        <dd className="text-right">{total ? rupees(total + COUPON_PAISE) : '…'}</dd>
-        <dt>Coupon</dt>
-        <dd className="text-right">−{rupees(COUPON_PAISE)}</dd>
-        <dt className="border-t pt-3 text-xl font-semibold">Total</dt>
-        <dd className="border-t pt-3 text-right text-xl font-semibold">
-          {checkout ? (
-            <span data-total data-quote-id={checkout.quote_id}>
-              {rupees(checkout.quoted_paise)}
-            </span>
-          ) : (
-            '…'
-          )}
-        </dd>
-      </dl>
-
-      {step !== 'success' && (
-        <Button className="mt-5 h-12 w-full text-base" onClick={placeOrder} disabled={!checkout || step === 'placing'}>
-          {step === 'placing' ? 'Placing…' : step === 'failure' ? 'Try again' : 'Place order'}
-        </Button>
-      )}
-
-      <div role="status" className="mt-4 flex items-center gap-2 font-semibold empty:hidden">
-        {finished && (
-          <>
-            <motion.span
-              key={step}
-              aria-hidden
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ type: 'spring', stiffness: 500, damping: 24 }}
-              className={`grid size-6 place-items-center rounded-full text-white ${step === 'success' ? 'bg-confirmed' : 'bg-destructive'}`}
-            >
-              {step === 'success' ? <Check size={16} /> : <X size={16} />}
-            </motion.span>
-            <span data-result>{RESULT_TEXT[step]}</span>
-          </>
-        )}
-      </div>
-      {unavailable && (
-        <p role="alert" className="mt-4 text-destructive">
-          The shop is closed. Reload to try again.
+      <div className="w-full max-w-md">
+        <h1 className="text-3xl sm:text-4xl">Canvas backpack</h1>
+        <p className="mt-2 text-muted-foreground">
+          Deliver to{' '}
+          <span data-private className="inline-block">
+            Asha Sample
+          </span>
         </p>
-      )}
 
-      <AnimatePresence>
-        {finished && checkout && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            transition={{ delay: 0.2, duration: 0.25 }}
-            className="overflow-hidden"
+        <dl className="mt-7 grid grid-cols-[1fr_auto] items-baseline gap-y-3 text-lg">
+          <dt>Price</dt>
+          <dd className="text-right">{total ? rupees(total + COUPON_PAISE) : '…'}</dd>
+          <dt>Coupon</dt>
+          <dd className="text-right">−{rupees(COUPON_PAISE)}</dd>
+          <hr className="col-span-2 mt-1" />
+          <dt className="font-semibold">Total</dt>
+          <dd className="text-right text-4xl font-bold tracking-[-0.03em]">
+            {checkout ? (
+              <span data-total data-quote-id={checkout.quote_id}>
+                {rupees(checkout.quoted_paise)}
+              </span>
+            ) : (
+              '…'
+            )}
+          </dd>
+        </dl>
+
+        {step !== 'success' && (
+          <Button
+            className="mt-7 h-14 w-full text-lg font-semibold"
+            onClick={placeOrder}
+            disabled={!checkout || step === 'placing'}
           >
-            <Button asChild variant="outline" className="mt-4 h-12 w-full text-base">
-              <Link href={`/cases/${checkout.id}`}>Inspect this order</Link>
-            </Button>
-          </motion.div>
+            {step === 'placing' ? 'Placing…' : step === 'failure' ? 'Try again' : 'Place order'}
+          </Button>
         )}
-      </AnimatePresence>
+
+        <div role="status" className="mt-5 flex items-center gap-2 text-lg font-semibold empty:hidden">
+          {finished && (
+            <>
+              <motion.span
+                key={step}
+                aria-hidden
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', stiffness: 500, damping: 24 }}
+                className={`grid size-6 place-items-center rounded-full text-white ${step === 'success' ? 'bg-confirmed' : 'bg-destructive'}`}
+              >
+                {step === 'success' ? <Check size={16} /> : <X size={16} />}
+              </motion.span>
+              <span data-result>{RESULT_TEXT[step]}</span>
+            </>
+          )}
+        </div>
+        {unavailable && (
+          <p role="alert" className="mt-4 text-destructive">
+            The shop is closed. Reload to try again.
+          </p>
+        )}
+
+        <AnimatePresence>
+          {finished && checkout && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              transition={{ delay: 0.2, duration: 0.25 }}
+              className="overflow-hidden"
+            >
+              <Button asChild variant="outline" className="mt-4 h-14 w-full text-lg font-semibold">
+                <Link href={`/cases/${checkout.id}`}>Inspect this order</Link>
+              </Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </section>
   )
 }
 
 function Backpack() {
   return (
-    <svg viewBox="0 0 64 64" className="size-16 shrink-0" aria-hidden>
+    <svg viewBox="0 0 64 64" className="size-36 sm:size-52 md:size-64" aria-hidden>
       <path d="M24 14a8 8 0 0 1 16 0" fill="none" stroke="#172033" strokeWidth="3" />
       <path d="M14 28a18 14 0 0 1 36 0v24a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6z" fill="#1649b7" />
       <path d="M20 40h24v12a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4z" fill="#0f3587" />
